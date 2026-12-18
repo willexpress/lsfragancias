@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     const { tipo, foto, fotoCaixa, info = {} } = await lerCorpo(req);
     if (!PROMPTS[tipo] || tipo === 'validar') return responder(res, 400, { erro: 'Tipo de imagem desconhecido.' });
     if (!foto) return responder(res, 400, { erro: 'Envie a foto do perfume.' });
-    if (tipo === 'caixa' && !info.foto_mostra_caixa && !fotoCaixa)
+    if ((tipo === 'caixa' || tipo === 'caixa_sozinha') && !info.foto_mostra_caixa && !fotoCaixa)
       return responder(res, 422, { erro: 'A foto não mostra a caixa. Clique em "Enviar foto da caixa" e mande uma foto da caixa original: o sistema não inventa embalagem.' });
     if ((tipo === 'aquarela' || tipo === 'notas' || tipo === 'sensory_campaign') && (info.escolhidas || []).length < 3)
       return responder(res, 422, { erro: 'Faltam as 3 notas confirmadas. Preencha as notas antes de gerar esta imagem.' });
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
       r = await openai().images.generate(comum);
     } else {
       const refs = [await arquivo(foto, 'perfume.png')];
-      if (tipo === 'caixa' && fotoCaixa) refs.push(await arquivo(fotoCaixa, 'caixa.png'));
+      if ((tipo === 'caixa' || tipo === 'caixa_sozinha') && fotoCaixa) refs.push(await arquivo(fotoCaixa, 'caixa.png'));
       r = await openai().images.edit({ ...comum, image: refs });
     }
     const b64 = r.data?.[0]?.b64_json;

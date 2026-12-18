@@ -51,8 +51,8 @@ Vá em **Deployments → … → Redeploy** e espere ficar **Ready**.
 - **Preços e estoque:** são conferidos no servidor na hora do pedido. Ninguém consegue comprar com um preço alterado no navegador nem levar um tamanho marcado como "sem estoque".
 - **Clientes:** a lista sai dos pedidos, agrupada pelo WhatsApp, com quantos pedidos cada um fez e quanto gastou.
 - **Produtos:** você cadastra, edita, oculta, exclui e muda a ordem. Em cada tamanho tem o preço, o seu custo (não aparece na loja; mostra a margem) e "sem estoque".
-- **Gerador:** no topo aparece a lista de todos os perfumes, mostrando quais já têm as 6 imagens e quais ainda têm imagens faltando. Clique num perfume e o gerador já usa a foto e o nome do cadastro. Se preferir, arraste uma foto nova para a OpenAI analisar. Depois clique em **Salvar no produto** e as imagens vão direto para a loja. A foto principal sai sem o fundo branco.
-- **As 6 imagens:** 1. perfume original · 2. com a caixa · 3. aquarela · 4. notas (computador) · 5. notas (celular, montada a partir da 4) · 6. campanha sensorial (foto publicitária quadrada com as 3 notas, arquivo `{perfume}-campanha-sensorial.webp`). Na loja, a campanha aparece na galeria do produto.
+- **Gerador:** no topo aparece a lista de todos os perfumes, mostrando quais já têm as 7 imagens e quais ainda têm imagens faltando. Clique num perfume e o gerador já usa a foto e o nome do cadastro. Se preferir, arraste uma foto nova para a OpenAI analisar. Depois clique em **Salvar no produto** e as imagens vão direto para a loja. A foto principal sai sem o fundo branco.
+- **As 7 imagens:** 1. perfume original · 2. com a caixa · 3. caixa sozinha (sem fundo, é a que aparece dentro da sacola) · 4. aquarela · 5. notas (computador) · 6. notas (celular, montada a partir da 5) · 7. campanha sensorial (foto publicitária quadrada com as 3 notas, arquivo `{perfume}-campanha-sensorial.webp`). Na loja, a campanha aparece na galeria do produto.
 - As mudanças aparecem na loja em até 1 minuto (a Vercel guarda a lista por alguns segundos para a loja ficar rápida).
 
 ## Testar no seu computador (opcional)

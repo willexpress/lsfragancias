@@ -1,0 +1,7 @@
+ATUALIZAÇÃO: banners pelo painel + importar da GO + caixa sozinha no gerador
+
+Na página inicial do repositório no GitHub: Add file > Upload files.
+Abra esta pasta no Mac, selecione tudo (Cmd+A) e arraste.
+O GitHub substitui os arquivos antigos e cria os novos. Commit changes.
+
+Nada no banco é apagado.

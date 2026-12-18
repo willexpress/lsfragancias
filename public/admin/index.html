@@ -218,7 +218,7 @@ if(b.hasAttribute('data-up')||b.hasAttribute('data-dn')){const j=i+(b.hasAttribu
 
 /* ---------- editor de produto ---------- */
 const GL=[['cit','Cítrico'],['flor','Flor'],['fru','Fruta'],['baga','Baga'],['pim','Pimenta'],['pau','Canela/pau'],['folha','Folha'],['ramo','Raiz/ramo'],['anis','Anis/estrela'],['cubo','Açúcar'],['vag','Baunilha'],['gota','Gota/resina'],['grao','Grão/semente'],['tam','Tâmara'],['mad','Madeira'],['nuv','Almíscar/nuvem']];
-const IMS=[['fr','Foto principal (frasco, sem fundo)'],['cf','Com a caixa'],['cxi','A caixa original'],['desenho','Desenho no papel'],['ocd','Notas (computador)'],['ocm','Notas (celular)'],['camp','Campanha sensorial']];
+const IMS=[['fr','Foto principal (frasco, sem fundo)'],['cf','Com a caixa'],['cxi','A caixa original (sem fundo, vai na sacola)'],['desenho','Desenho no papel'],['ocd','Notas (computador)'],['ocm','Notas (celular)'],['camp','Campanha sensorial']];
 let RASC=null;
 const vazio=()=>({k:'',m:'',n:'',c:'#7a5a5f',g:'grife',s:'Unissex',t:'Eau de Parfum',mls:[100],p:[null],r:'',d:'',q:'',a:[['',60]],x:[['','gota','#c9a06a']],y:[['','flor','#f4c6d6']],z:[['','mad','#a8794a']],u:{Dia:4,Noite:4,Calor:3,Frio:3},v:{'Fixação':4,'Projeção':4},ativo:true});
 const slug=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
@@ -253,7 +253,7 @@ if(b.id=='maisA'){b.insertAdjacentHTML('beforebegin',lnA(['',60]));b.previousEle
 if(b.dataset.tira){p[b.dataset.tira]='';const c=b.closest('.imc');$('.vw',c).innerHTML='<span class="sf">Sem imagem</span>';b.remove();aviso('A foto sai quando você clicar em Salvar.')}
 if(b.id=='exc'){if(!await confirma('Excluir produto',`Excluir "${p.n}" do banco? Isso não tem volta. Se quiser só tirar da loja, use "Mostrar na loja".`,'Excluir',true))return;try{await api('produtos',{acao:'excluir',k:orig});PR=PR.filter(x=>x.k!=orig);aviso('Produto excluído.');location.hash='produtos'}catch(x){aviso(x.message)}}});
 fp.addEventListener('change',async e=>{const i=e.target.closest('input[data-up]');if(!i||!i.files[0])return;const c=i.dataset.up,card=i.closest('.imc');$('.vw',card).innerHTML='<span class="sf">Enviando…</span>';
-try{const img=await reduz(i.files[0],c=='fr');const r=await api('upload',{k:fp.k.value||slug(fp.n.value)||'novo',campo:c,imagem:img});p[c]=r.url;$('.vw',card).innerHTML=`<img src="${esc(r.url)}" alt="">`;aviso('Foto enviada. Clique em Salvar para gravar no produto.')}catch(x){$('.vw',card).innerHTML=`<span class="ms er">${esc(x.message)}</span>`}i.value=''});
+try{const img=await reduz(i.files[0],c=='fr'||c=='cxi');const r=await api('upload',{k:fp.k.value||slug(fp.n.value)||'novo',campo:c,imagem:img});p[c]=r.url;$('.vw',card).innerHTML=`<img src="${esc(r.url)}" alt="">`;aviso('Foto enviada. Clique em Salvar para gravar no produto.')}catch(x){$('.vw',card).innerHTML=`<span class="ms er">${esc(x.message)}</span>`}i.value=''});
 fp.onsubmit=async e=>{e.preventDefault();const msg=$('#msgP');msg.className='ms';msg.textContent='';
 const T=$$('#tms .ln').map(l=>({ml:+$('[data-ml]',l).value,pr:+$('[data-pr]',l).value,cu:+$('[data-cu]',l).value||0,sem:$('[data-sem]',l).checked})).filter(t=>t.ml||t.pr);
 const nt=g=>$$(`.nl[data-g="${g}"] .ln`).map(l=>[$('[data-nn]',l).value.trim(),$('[data-ng]',l).value,$('[data-nc]',l).value]).filter(n=>n[0]);
