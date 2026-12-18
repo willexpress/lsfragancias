@@ -116,7 +116,7 @@ const api=async(rota,corpo)=>{const r=await fetch('/api/'+rota,{method:'POST',he
 
 /* entrar */
 try{senha=sessionStorage.lsSenha||''}catch{}
-const entra=async()=>{senha=$('#senha').value||senha;$('#msgE').textContent='';try{await api('imagem',{tipo:'x',foto:'x'})}catch(e){if(e.status==401){$('#msgE').textContent='Senha incorreta.';return}}
+const entra=async()=>{senha=($('#senha').value||senha).trim();$('#msgE').textContent='';try{await api('imagem',{tipo:'x',foto:'x'})}catch(e){if(e.status==401||e.status==503){$('#msgE').textContent=e.message;try{sessionStorage.removeItem('lsSenha')}catch{}return}}
 try{sessionStorage.lsSenha=senha}catch{}$('#entrar').hidden=true;$('#app').hidden=false;$('#sair').hidden=false;const v=await carrega();if(v&&v.foto){S=v;mostraFoto('#dz1',S.foto);if(S.fotoCaixa)mostraFoto('#dz2',S.fotoCaixa);if(S.info){mostraInfo();}desenha();$('#cont').hidden=!pendentes().length;$('#gerar').disabled=false}};
 $('#ok').onclick=entra;$('#senha').onkeydown=e=>{if(e.key=='Enter')entra()};
 $('#sair').onclick=()=>{try{sessionStorage.removeItem('lsSenha')}catch{}location.reload()};

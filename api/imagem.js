@@ -1,11 +1,11 @@
-import { CFG, openai, autorizado, dentroDoLimite, lerCorpo, responder, arquivo, registrar, erroAmigavel, dataUrlParaBuffer } from '../lib/comum.js';
+import { CFG, openai, autorizado, negar, dentroDoLimite, lerCorpo, responder, arquivo, registrar, erroAmigavel, dataUrlParaBuffer } from '../lib/comum.js';
 import { PROMPTS, TAMANHOS, preencher } from '../lib/prompts.js';
 
 // Passo 2: gera UMA imagem (original, caixa, aquarela ou notas). A página chama uma vez por imagem,
 // assim cada uma pode ser refeita sozinha e uma falha não apaga as outras.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
-  if (!autorizado(req)) return responder(res, 401, { erro: 'Senha incorreta.' });
+  if (!autorizado(req)) return negar(res);
   try {
     const { tipo, foto, fotoCaixa, info = {} } = await lerCorpo(req);
     if (!PROMPTS[tipo] || tipo === 'validar') return responder(res, 400, { erro: 'Tipo de imagem desconhecido.' });

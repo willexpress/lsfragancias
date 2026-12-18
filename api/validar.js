@@ -1,10 +1,10 @@
-import { CFG, openai, autorizado, dentroDoLimite, lerCorpo, responder, extrairJSON, erroAmigavel } from '../lib/comum.js';
+import { CFG, openai, autorizado, negar, dentroDoLimite, lerCorpo, responder, extrairJSON, erroAmigavel } from '../lib/comum.js';
 import { PROMPTS, preencher } from '../lib/prompts.js';
 
 // Passo 3: confere uma imagem gerada contra a foto real. É um auxílio, não uma garantia.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
-  if (!autorizado(req)) return responder(res, 401, { erro: 'Senha incorreta.' });
+  if (!autorizado(req)) return negar(res);
   try {
     const { tipo, foto, imagem, info = {} } = await lerCorpo(req);
     if (!foto || !imagem) return responder(res, 400, { erro: 'Faltam imagens para validar.' });

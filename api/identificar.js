@@ -1,10 +1,10 @@
-import { CFG, openai, autorizado, dentroDoLimite, lerCorpo, responder, extrairJSON, registrar, erroAmigavel } from '../lib/comum.js';
+import { CFG, openai, autorizado, negar, dentroDoLimite, lerCorpo, responder, extrairJSON, registrar, erroAmigavel } from '../lib/comum.js';
 import { IDENTIFICAR, preencher } from '../lib/prompts.js';
 
 // Passo 1: identifica o perfume na foto e busca as notas oficiais na internet.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
-  if (!autorizado(req)) return responder(res, 401, { erro: 'Senha incorreta.' });
+  if (!autorizado(req)) return negar(res);
   try {
     const { foto, marca = '', nome = '' } = await lerCorpo(req);
     if (!foto) return responder(res, 400, { erro: 'Envie a foto do perfume.' });
