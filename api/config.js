@@ -22,10 +22,16 @@ export default async function handler(req, res) {
       limpo.banners = (Array.isArray(c.banners) ? c.banners : []).slice(0, 8).map(b => ({
         d: url(b?.d), m: url(b?.m) || url(b?.d), ey: t(b?.ey, 40), t: t(b?.t, 90), sub: t(b?.sub, 180), bt: t(b?.bt, 30), href: link(b?.href),
         lado: ['esq', 'dir', 'centro'].includes(b?.lado) ? b.lado : 'esq', posM: ['topo', 'meio', 'base'].includes(b?.posM) ? b.posM : 'base', alM: ['esq', 'dir', 'centro'].includes(b?.alM) ? b.alM : 'esq',
-        tam: Math.min(160, Math.max(60, Math.round(Number(b?.tam) || 100))), tamM: Math.min(160, Math.max(60, Math.round(Number(b?.tamM) || 100))), tom: b?.tom === 'escuro' ? 'escuro' : 'claro', ativo: b?.ativo !== false,
+        tam: Math.min(160, Math.max(60, Math.round(Number(b?.tam) || 100))), tamM: Math.min(160, Math.max(60, Math.round(Number(b?.tamM) || 100))),
+        oy: Math.min(45, Math.max(-45, Math.round(Number(b?.oy) || 0))), oyM: Math.min(45, Math.max(-45, Math.round(Number(b?.oyM) || 0))), tom: b?.tom === 'escuro' ? 'escuro' : 'claro', ativo: b?.ativo !== false,
       })).filter(b => b.d);
     }
     for (const ch of ['logoClaro', 'logoEscuro']) if (ch in c) { const s = String(c[ch] || '').trim(); limpo[ch] = /^(https:\/\/|\/)[^\s"'<>]+$/.test(s) ? s.slice(0, 600) : ''; }
+    if ('sacolaPreco' in c) limpo.sacolaPreco = Math.max(0, Math.round((Number(c.sacolaPreco) || 0) * 100) / 100);
+    if ('pixChave' in c) limpo.pixChave = String(c.pixChave || '').replace(/[<>"'\s]/g, '').slice(0, 77);
+    const asc = (v, n) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 .-]/g, '').trim().toUpperCase().slice(0, n);
+    if ('pixNome' in c) limpo.pixNome = asc(c.pixNome, 25);
+    if ('pixCidade' in c) limpo.pixCidade = asc(c.pixCidade, 15);
     if ('instagram' in c) limpo.instagram = String(c.instagram || '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
     return responder(res, 200, { config: await salvarConfig(limpo) });
   } catch (e) { return falha(res, e); }

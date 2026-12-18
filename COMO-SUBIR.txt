@@ -7,6 +7,16 @@ COMO SUBIR ESTA ATUALIZAÇÃO (não mexe no banco de dados)
 4. Clique em "Commit changes". A Vercel publica sozinha em 1 ou 2 minutos.
 
 O que mudou:
+- Finalizar pedido: campo Estado (obrigatório) e cidade obrigatória.
+- Pedido com número fácil (1001, 1002...) e confirmação com a fonte nova.
+- Minha conta (ícone de pessoa no topo, ou loja/#conta): o cliente entra com o WhatsApp
+  e o número do pedido, vê o andamento, paga com Pix (QR Code e copia e cola com o valor),
+  paga com cartão (se você colar um link no pedido), manda comprovante e fala com o atendimento.
+- Sacola de presente: grátis com 3 perfumes; com 1 ou 2, o cliente marca no carrinho e paga R$ 12
+  (o valor muda em Configurações). O servidor soma a sacola no total do pedido.
+- Nova seção "Sacola presenteável" na home, antes de "Monte sua sacola".
+- Painel > Configurações: preço da sacola e dados do Pix (chave, nome e cidade).
+- Painel > Pedidos: estado no endereço, sacola paga e campo "Link de pagamento com cartão".
 - Logo Le Santinne no topo (versão bordô) e no rodapé (versão dourada).
 - Painel > Configurações > "Logo da loja": subir logo para fundo claro e para fundo escuro.
 - Fonte Figtree nos títulos dos banners e dos cards de perfume.
@@ -15,9 +25,11 @@ O que mudou:
   Ele grava só o custo; preço de venda, fotos e textos não mudam.
 - Banners: escolher onde o texto fica no celular (em cima, no meio, embaixo; esquerda, centro, direita).
 - Banners: tamanho do texto (padrão 100%, A− e A+ mudam os 3 textos juntos), separado para computador e celular, com prévia.
+- Banners: setas ↑ e ↓ para subir ou descer o texto aos poucos (computador e celular).
 - Barra do topo com setas e troca automática; faixa de marcas acima da foto da loja.
 
 Arquivos:
+public/js/qrcode.min.js (novo),
 api/go.js, api/config.js, api/upload.js, lib/banco.js,
 public/index.html, public/admin/index.html,
 public/img/logo-claro.webp, public/img/logo-escuro.webp
