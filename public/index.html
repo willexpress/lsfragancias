@@ -161,7 +161,30 @@ header .sc{min-height:44px;padding:0;border-radius:50%;background:none!important
 .pz{background:var(--vi2);color:#fff;padding:22px max(5vw,16px)}.pz ul{list-style:none;margin:0 auto;padding:0;max-width:1240px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 26px}.pz b{display:block}.pz span{color:#f3d9dd;font-size:15px}
 @media(max-width:820px){.he>div{grid-template-columns:minmax(0,1fr)}.pz ul{grid-template-columns:1fr 1fr}}
 </style>
-<section class="bnr" aria-roledescription="carrossel" aria-label="Destaques"><div class="bnt" id="bnt"><div class="bs he" aria-roledescription="slide"><div><div><p class="ey">Natal LS Fragâncias</p><h1>Perfume original, lacrado, na sua sacola</h1><p>Frascos originais de grife e nicho em 50 e 100 ml. Escolha os seus e veja a sacola encher.</p><div class="ac"><a class="bt" href="#caixa">Montar minha sacola</a><a class="bt s" href="#perfumes">Ver perfumes</a></div></div><div id="hx"></div></div></div></div><button class="bna vo" data-a="bn:-1" aria-label="Destaque anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="bna ir" data-a="bn:1" aria-label="Próximo destaque"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div class="bd" id="bd"></div></section>
+<h1 id="h1x" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">LS Fragâncias: perfumes originais e lacrados, com sacola de presente</h1><style>
+.bph{aspect-ratio:1920/823;background:radial-gradient(90% 120% at 80% 30%,#5a1428,#2a0a13 70%)}@media(max-width:820px){.bph{aspect-ratio:780/1386}}
+.bs.bx{position:relative}.bx .bxa{position:absolute;inset:0;z-index:1}
+.bxt{position:absolute;inset:0;display:flex;align-items:center;padding:72px max(5vw,16px) 40px;pointer-events:none}
+.bxt>div{max-width:min(560px,48%);pointer-events:auto;display:grid;gap:14px;justify-items:start}
+.bxt.dir{justify-content:flex-end}.bxt.centro{justify-content:center;text-align:center}.bxt.centro>div{justify-items:center;max-width:min(680px,80%)}
+.bxt .bey{margin:0;font:600 13px/1.2 Figtree,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#c9a96a}
+.bxt .btl{margin:0;font:500 clamp(30px,4.2vw,62px)/1.04 "Bodoni Moda",serif;letter-spacing:-.01em}
+.bxt .bsu{margin:0;font-size:clamp(15px,1.4vw,19px);line-height:1.45;max-width:40ch}
+.bxt .bt{margin-top:6px}
+.bxt.claro{color:#fff;text-shadow:0 1px 18px rgba(0,0,0,.35)}.bxt.claro .bsu{color:#f3e9dc}
+.bxt.escuro{color:var(--in)}.bxt.escuro .bey{color:var(--vi2)}
+@media(max-width:820px){.bxt{align-items:flex-end;padding:64px 20px 64px}.bxt>div,.bxt.centro>div{max-width:100%}.bxt.dir{justify-content:flex-start}.bxt .btl{font-size:clamp(28px,8vw,40px)}}
+</style>
+<section class="bnr" aria-roledescription="carrossel" aria-label="Destaques"><div class="bnt" id="bnt"><div class="bs bph" aria-hidden="true"></div></div><button class="bna vo" data-a="bn:-1" aria-label="Destaque anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="bna ir" data-a="bn:1" aria-label="Próximo destaque"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><div class="bd" id="bd"></div></section><script>/* banners: vêm do painel (Configurações > Banners). Sem banners no painel, usa as imagens padrão */
+window.__ban=(async()=>{const BAN=[
+{d:'img/ban-advento-d.webp',m:'img/ban-advento-m.webp',alt:'Calendário do Advento: uma oferta inédita todos os dias até o Natal',href:'#perfumes'},
+{d:'img/ban-kits-d.webp',m:'img/ban-kits-m.webp',alt:'Kits presenteáveis em edição limitada com até 50% off',href:'#perfumes'},
+{d:'img/ban-presentes-d.webp',m:'img/ban-presentes-m.webp',alt:'Presentes incríveis com até 30% off',href:'#perfumes'},
+{d:'img/ban-splash-d.webp',m:'img/ban-splash-m.webp',alt:'Body splash com até 50% off, a tendência do verão',href:'#perfumes'}];
+const t=document.getElementById('bnt'),e=x=>String(x??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let L=[];try{const r=await fetch('/api/config');if(r.ok)L=((await r.json()).config?.banners||[]).filter(b=>b.ativo!==false&&b.d)}catch{}
+if(L.length){t.innerHTML=L.map((b,i)=>{const h=i?'h2':'h1',tx=b.t||b.ey||b.sub||b.bt;return`<div class="bs bx${tx?'':' so'}" aria-roledescription="slide" aria-label="${i+1} de ${L.length}">${tx?'':`<a class="bxa" href="${e(b.href)}" aria-label="${e(b.alt||'Ver destaque')}"></a>`}<picture><source media="(max-width:820px)" srcset="${e(b.m||b.d)}"><img class="bi" src="${e(b.d)}" alt="" ${i?'loading="lazy"':'fetchpriority="high"'}></picture>${tx?`<div class="bxt ${e(b.lado||'esq')} ${e(b.tom||'claro')}"><div>${b.ey?`<p class="bey">${e(b.ey)}</p>`:''}${b.t?`<${h} class="btl">${e(b.t)}</${h}>`:''}${b.sub?`<p class="bsu">${e(b.sub)}</p>`:''}${b.bt?`<a class="bt" href="${e(b.href)}">${e(b.bt)}</a>`:''}</div></div>`:''}</div>`}).join('');if(L[0].t)document.getElementById('h1x')?.remove()}
+else if(BAN.length)t.innerHTML=BAN.map((b,i)=>`<a class="bs" href="${b.href||'#perfumes'}" aria-roledescription="slide" aria-label="${i+1} de ${BAN.length}"><picture><source media="(max-width:820px)" srcset="${b.m}"><img class="bi" src="${b.d}" alt="${b.alt||''}" ${i?'loading="lazy"':''}></picture></a>`).join('')})();</script>
 <section class="pz" aria-label="Vantagens"><ul><li><b>100% original</b><span>Lacrado, com nota fiscal</span></li><li><b>50 e 100 ml</b><span>Escolha o tamanho</span></li><li><b>Sacola de presente</b><span>Papel pardo com alça</span></li><li><b>Frete grátis</b><span>Acima de R$ 499</span></li></ul></section>
 <style>
 .mm h2,.rv h2{text-align:center;margin-bottom:28px}.mo6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.mo6 a{position:relative;display:block;aspect-ratio:4/5;border-radius:12px;overflow:hidden;color:#fff;text-decoration:none;background:var(--vi)}.mo6 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}.mo6 a:hover img{transform:scale(1.04)}.mo6 a::after{content:"";position:absolute;inset:62% 0 0;background:linear-gradient(#0000,#0a0405b3)}.mo6 span{position:absolute;z-index:1;left:18px;right:14px;bottom:16px;font-size:14px}.mo6 b{display:block;font-size:20px;line-height:1.2}.mo6 u{text-underline-offset:4px;display:inline-block;margin-top:6px}
@@ -476,7 +499,7 @@ Object.assign(A,{hpg(n){hp=+n;grade();$('#perfumes').scrollIntoView({behavior:ca
 Object.assign(A,{stver(){clearTimeout(stt);$('#stv').close();A.ver(pk,t0(pk))},sto(i){si=+i;stMostra()},stp(dd){si+=+dd;if(si<0)si=0;if(si>=SI.length){clearTimeout(stt);return $('#stv').close()}stMostra()}});
 const stMeio=()=>{const l=$('.stl');if(!l)return;const c=l.getBoundingClientRect(),m=c.left+c.width/2;let b=null,bd=1e9;$$('button',l).forEach(e=>{const r=e.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-m);if(d<bd){bd=d;b=e}});$$('button',l).forEach(e=>e.classList.toggle('mid',e==b))};
 document.addEventListener('scroll',e=>{if(e.target.classList?.contains('stl'))requestAnimationFrame(stMeio)},true);addEventListener('resize',stMeio);
-const stCentro=()=>{const l=$('.stl');if(!l)return;const b=$$('button',l)[Math.floor(SI.length/2)];l.scrollLeft=b.offsetLeft+b.offsetWidth/2-l.clientWidth/2;stMeio()};
+const stCentro=()=>{const l=$('.stl');if(!l)return;const b=$$('button',l)[Math.floor(SI.length/2)];if(!b)return;l.scrollLeft=b.offsetLeft+b.offsetWidth/2-l.clientWidth/2;stMeio()};
 document.addEventListener('close',e=>{if(e.target.id=='stv'){clearTimeout(stt);e.target.innerHTML=''}},true);addEventListener('keydown',e=>{if($('#stv').open&&(e.key=='ArrowRight'||e.key=='ArrowLeft'))A.stp(e.key=='ArrowRight'?1:-1)});
 /* camaleão: o bordô e o laranja do site vão para as cores do último perfume que a pessoa abriu */
 const cam=k=>{return;const p=B[k];if(!p)return;const t=tema(p),R0=document.documentElement;R0.classList.add('cam');['--vi','--vi2','--ac','--in'].forEach(q=>R0.style.setProperty(q,t[q]));try{sessionStorage.cam=k}catch{}};
@@ -488,7 +511,8 @@ const BAN=[
 {d:'img/ban-kits-d.webp',m:'img/ban-kits-m.webp',alt:'Kits presenteáveis em edição limitada com até 50% off',href:'#perfumes'},
 {d:'img/ban-presentes-d.webp',m:'img/ban-presentes-m.webp',alt:'Presentes incríveis com até 30% off',href:'#perfumes'},
 {d:'img/ban-splash-d.webp',m:'img/ban-splash-m.webp',alt:'Body splash com até 50% off, a tendência do verão',href:'#perfumes'}];
-{const t=$('#bnt'),bd=$('#bd'),bn=$('.bnr');if(BAN.length){t.innerHTML=BAN.map((b,i)=>`<a class="bs" href="${b.href||'#perfumes'}" aria-roledescription="slide" aria-label="${i+1} de ${BAN.length}"><picture><source media="(max-width:820px)" srcset="${b.m}"><img class="bi" src="${b.d}" alt="${b.alt||''}" ${i?'loading="lazy"':''}></picture></a>`).join('')}
+try{await window.__ban}catch{}
+{const t=$('#bnt'),bd=$('#bd'),bn=$('.bnr');if(false){t.innerHTML=BAN.map((b,i)=>`<a class="bs" href="${b.href||'#perfumes'}" aria-roledescription="slide" aria-label="${i+1} de ${BAN.length}"><picture><source media="(max-width:820px)" srcset="${b.m}"><img class="bi" src="${b.d}" alt="${b.alt||''}" ${i?'loading="lazy"':''}></picture></a>`).join('')}
 let bi=0,tm;const n=t.children.length;bn.classList.toggle('um',n<2);bd.innerHTML=n>1?Array.from({length:n},(_,i)=>`<button data-a="bnv:${i}" aria-label="Destaque ${i+1}"></button>`).join(''):'';
 const vai=i=>{bi=(i+n)%n;t.style.transform=`translateX(${-bi*100}%)`;$$('button',bd).forEach((b,j)=>b.setAttribute('aria-current',j==bi));clearTimeout(tm);if(n>1&&!calmo.matches)tm=setTimeout(()=>vai(bi+1),6500)};vai(0);
 bn.addEventListener('mouseenter',()=>clearTimeout(tm));bn.addEventListener('mouseleave',()=>vai(bi));
@@ -512,8 +536,8 @@ const LOJA_FOTO='img/loja.webp';
 l.innerHTML=V.map(({p,src,img},i)=>`<div class="vdc"><button data-a="vdo:${p.k}" aria-label="Ver vídeo de ${p.n}">${src?`<video src="${src}" muted loop playsinline preload="metadata" poster="${img}"></video>`:`<img src="${img}" alt="" loading="lazy">`}<i aria-hidden="true"></i></button><a class="vdk" href="#${p.k}"><img src="${im(p.k)}" alt=""><div><b>${p.n}</b><span>${R(pr(p.k,MS(p.k)[0]))}</span></div></a></div>`).join('');
 const cs=[...l.children],meio=()=>{const c=l.getBoundingClientRect(),m=c.left+c.width/2;let b=null,bd=1e9;cs.forEach(e=>{const r=e.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-m);if(d<bd){bd=d;b=e}});cs.forEach(e=>{const on=e==b;e.classList.toggle('mid',on);const v=$('video',e);if(v){on?v.play().catch(()=>{}):v.pause()}})};
 let tk=0;l.addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(()=>{tk=0;meio()})},{passive:true});
-const vaiA=i=>{const b=cs[Math.max(0,Math.min(cs.length-1,i))];l.scrollTo({left:b.offsetLeft+b.offsetWidth/2-l.clientWidth/2,behavior:calmo.matches?'auto':'smooth'})};
-requestAnimationFrame(()=>{l.scrollLeft=cs[1].offsetLeft+cs[1].offsetWidth/2-l.clientWidth/2;meio()});
+const vaiA=i=>{const b=cs[Math.max(0,Math.min(cs.length-1,i))];if(!b)return;l.scrollTo({left:b.offsetLeft+b.offsetWidth/2-l.clientWidth/2,behavior:calmo.matches?'auto':'smooth'})};
+requestAnimationFrame(()=>{if(!cs[1])return;l.scrollLeft=cs[1].offsetLeft+cs[1].offsetWidth/2-l.clientWidth/2;meio()});
 Object.assign(A,{vdm(d){const i=cs.findIndex(e=>e.classList.contains('mid'));vaiA(i+ +d)},vdo(k){const i=cs.findIndex(e=>$('[data-a="vdo:'+k+'"]',e));if(!cs[i].classList.contains('mid'))return vaiA(i);pk=k;SI=stItens(B[k]);si=0;stMostra()}})}
 $('#ljim').innerHTML=LOJA_FOTO?`<img src="${LOJA_FOTO}" alt="Loja LS Fragâncias" loading="lazy">`:cx(P.filter(p=>p.cxi).slice(0,3).map(p=>({k:p.k,ml:100})),0,-1);
 

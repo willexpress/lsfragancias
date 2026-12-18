@@ -15,6 +15,15 @@ export default async function handler(req, res) {
     if ('whatsapp' in c) limpo.whatsapp = String(c.whatsapp || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '').slice(0, 11);
     if ('freteGratis' in c) limpo.freteGratis = Math.max(0, Math.round(Number(c.freteGratis) || 0));
     if ('topo' in c) limpo.topo = (Array.isArray(c.topo) ? c.topo : []).map(t => String(t).replace(/[<>]/g, '').trim().slice(0, 90)).filter(Boolean).slice(0, 6);
+    if ('banners' in c) {
+      const url = v => { const s = String(v || '').trim(); return /^(https:\/\/|\/)[^\s"'<>]+$/.test(s) ? s.slice(0, 600) : ''; };
+      const t = (v, n) => String(v ?? '').replace(/[<>]/g, '').trim().slice(0, n);
+      const link = v => { const s = String(v || '').trim(); return /^(#[\w\/-]*|\/[^\s"'<>]*|https:\/\/[^\s"'<>]+)$/.test(s) ? s.slice(0, 300) : '#perfumes'; };
+      limpo.banners = (Array.isArray(c.banners) ? c.banners : []).slice(0, 8).map(b => ({
+        d: url(b?.d), m: url(b?.m) || url(b?.d), ey: t(b?.ey, 40), t: t(b?.t, 90), sub: t(b?.sub, 180), bt: t(b?.bt, 30), href: link(b?.href),
+        lado: ['esq', 'dir', 'centro'].includes(b?.lado) ? b.lado : 'esq', tom: b?.tom === 'escuro' ? 'escuro' : 'claro', ativo: b?.ativo !== false,
+      })).filter(b => b.d);
+    }
     if ('instagram' in c) limpo.instagram = String(c.instagram || '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
     return responder(res, 200, { config: await salvarConfig(limpo) });
   } catch (e) { return falha(res, e); }
