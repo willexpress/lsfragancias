@@ -152,7 +152,7 @@ if(senha)entra();
 /* fotos: reduz no navegador para caber no limite do servidor */
 const reduz=f=>new Promise((ok,er)=>{const u=URL.createObjectURL(f),i=new Image;i.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.9))};i.onerror=()=>er(new Error('Não consegui abrir essa imagem.'));i.src=u});
 const mostraFoto=(dz,url)=>{const d=$(dz);d.querySelector('img')?.remove();const i=new Image;i.src=url;i.alt='Prévia';d.prepend(i)};
-const liga=(dz,inp,campo)=>{const d=$(dz),f=$(inp);const usa=async a=>{if(!a)return;try{S[campo]=await reduz(a);mostraFoto(dz,S[campo]);if(campo=='foto'){S.info=null;S.img={};S.ver={};S.val={};S.erro={};S.cham=0;$('#idn').hidden=true;$('#res').hidden=true;$('#prog').hidden=true;$('#cont').hidden=true}$('#gerar').disabled=!S.foto;salva()}catch(e){$('#msg').textContent=e.message}};
+const liga=(dz,inp,campo)=>{const d=$(dz),f=$(inp);const usa=async a=>{if(!a)return;try{S[campo]=await reduz(a);mostraFoto(dz,S[campo]);if(campo=='foto'){S.info=null;S.img={};S.ver={};S.val={};S.erro={};S.cham=0;$('#idn').hidden=true;$('#res').hidden=true;$('#prog').hidden=true;$('#cont').hidden=true}$('#gerar').disabled=!S.foto;salva();if(campo=='fotoCaixa'&&S.info&&!S.img.caixa&&!rodando)refaz('caixa')}catch(e){$('#msg').textContent=e.message}};
 f.onchange=()=>usa(f.files[0]);d.ondragover=e=>{e.preventDefault();d.classList.add('on')};d.ondragleave=()=>d.classList.remove('on');d.ondrop=e=>{e.preventDefault();d.classList.remove('on');usa(e.dataTransfer.files[0])}};
 liga('#dz1','#f1','foto');liga('#dz2','#f2','fotoCaixa');
 
@@ -177,9 +177,9 @@ const slug=()=>((S.info?[S.info.marca,S.info.nome,S.info.versao].filter(Boolean)
 const nomeArq=t=>`${slug()}-${{original:'original',caixa:'caixa',aquarela:'aquarela',notas:'notas-desktop',mobile:'notas-mobile',sensory_campaign:'campanha-sensorial'}[t]}.webp`;
 const desenha=()=>{$('#res').hidden=false;$('#gl').innerHTML=TIPOS.map(([t,n])=>{const u=S.img[t],v=S.val[t],e=S.erro[t],vs=(S.ver[t]||[]).length;return`<article class="im ${t=='mobile'?'mob':''}"><div class="vw">${u?`<img src="${u}" alt="${esc(n)}">`:`<span class="sf">${e?'Não gerada':'Aguardando'}</span>`}</div><div class="tx"><h3>${esc(n)}</h3>
 ${e?`<p class="st er" style="margin:0">${esc(e)}</p>`:''}${v?`<p class="st ${v.ok?'ok':'er'}" style="margin:0">${v.ok?'Conferida: nenhum problema visto.':'Conferir: '+esc(v.problemas.join(' · '))}</p>`:''}
-<div class="ac">${t!='mobile'?`<button class="bt s p" data-r="${t}" ${rodando?'disabled':''}>${u?'Refazer':'Gerar'}</button>`:''}${u?`<button class="bt s p" data-b="${t}">Baixar</button>`:''}${vs?`<button class="bt s p" data-v="${t}" ${rodando?'disabled':''}>Voltar à anterior</button>`:''}</div></div></article>`}).join('');
+<div class="ac">${t!='mobile'?`<button class="bt s p" data-r="${t}" ${rodando?'disabled':''}>${u?'Refazer':'Gerar'}</button>`:''}${t=='caixa'&&!u?`<button class="bt s p" data-cx>${S.fotoCaixa?'Trocar foto da caixa':'Enviar foto da caixa'}</button>`:''}${u?`<button class="bt s p" data-b="${t}">Baixar</button>`:''}${vs?`<button class="bt s p" data-v="${t}" ${rodando?'disabled':''}>Voltar à anterior</button>`:''}</div></div></article>`}).join('');
 $('#zip').disabled=!Object.keys(S.img).length||rodando;montaSalvar()};
-$('#gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r)refaz(b.dataset.r);if(b.dataset.b)baixa(b.dataset.b);if(b.dataset.v){const t=b.dataset.v;S.img[t]=S.ver[t].pop();S.val[t]=null;if(t=='notas')fazMobile();salva();desenha()}};
+$('#gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-cx')){$('#f2').click();return}if(b.dataset.r)refaz(b.dataset.r);if(b.dataset.b)baixa(b.dataset.b);if(b.dataset.v){const t=b.dataset.v;S.img[t]=S.ver[t].pop();S.val[t]=null;if(t=='notas')fazMobile();salva();desenha()}};
 const baixa=t=>{const a=document.createElement('a');a.href=S.img[t];a.download=nomeArq(t);document.body.append(a);a.click();a.remove()};
 $('#zip').onclick=async()=>{const z=new JSZip();for(const[t]of TIPOS)if(S.img[t])z.file(nomeArq(t),S.img[t].split(',')[1],{base64:true});const b=await z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'-imagens.zip';document.body.append(a);a.click();a.remove()};
 
@@ -230,7 +230,7 @@ S={foto:'',fotoCaixa:'',info:null,img:{},ver:{},val:{},erro:{},cham:0,alvo:k};es
 $('#marca').value=p.m;$('#nome').value=p.n;$('#dz1 img')?.remove();$('#dz2 img')?.remove();mostraAlvo();montaLista();
 $('#alvo').scrollIntoView({behavior:'smooth',block:'start'});
 try{S.foto=await urlParaFoto(p.fr||`/img/frasco-${k}.webp`);mostraFoto('#dz1',S.foto)}catch{$('#msg').textContent='Não achei a foto deste perfume no cadastro. Arraste uma foto dele no quadro.'}
-const cx=p.cf||p.cxi;if(cx){try{S.fotoCaixa=await urlParaFoto(cx);mostraFoto('#dz2',S.fotoCaixa)}catch{}}
+const cx=p.cxi||p.cf;if(cx){try{S.fotoCaixa=await urlParaFoto(cx);mostraFoto('#dz2',S.fotoCaixa)}catch{}}
 $('#gerar').disabled=!S.foto;salva()};
 
 /* ===== salvar direto no produto da loja ===== */

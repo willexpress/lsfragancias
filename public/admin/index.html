@@ -113,6 +113,7 @@ dialog{border:0;border-radius:16px;padding:22px;max-width:min(460px,92vw)}dialog
 <a href="#pedidos"><svg viewBox="0 0 24 24"><path d="M6 3h12l1 18H5zM9 7a3 3 0 0 0 6 0"/></svg>Pedidos<em id="nNovos" hidden></em></a>
 <a href="#clientes"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Clientes</a>
 <a href="#produtos"><svg viewBox="0 0 24 24"><path d="M9 3h6v4H9zM7 7h10l1 4v9a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-9z"/></svg>Produtos</a>
+<a href="#importar"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Importar da GO</a>
 <a href="#gerador"><svg viewBox="0 0 24 24"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM19 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg>Gerador de imagens</a>
 <a href="#banners"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>Banners</a>
 <a href="#config"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Configurações</a>
@@ -152,7 +153,7 @@ let ST={};
 const novos=()=>{const n=ST.pedidos?.novos||0,e=$('#nNovos');e.hidden=!n;e.textContent=n};
 
 /* ---------- rotas ---------- */
-const TELAS={inicio:inicio,pedidos:pedidos,clientes:clientes,produtos:produtos,produto:editor,gerador:gerador,config:config,banners:banners};
+const TELAS={inicio:inicio,pedidos:pedidos,clientes:clientes,produtos:produtos,produto:editor,gerador:gerador,config:config,banners:banners,importar:importar};
 function rota(){if($('#lay').hidden)return;const[h,...x]=(location.hash.slice(1)||'inicio').split('/');const t=TELAS[h]?h:'inicio';
 $$('.sb a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')=='#'+(t=='produto'?'produtos':t)?'page':'false'));
 const mn=$('#mn');if(t!='gerador'||!$('#gfr'))mn.innerHTML='<p class="sf">Carregando…</p>';scrollTo(0,0);TELAS[t](mn,...x.map(decodeURIComponent)).catch(e=>{mn.innerHTML=`<div class="cd"><h2>Não deu para abrir</h2><p class="ms er">${esc(e.message)}</p></div>`})}
@@ -285,6 +286,31 @@ if(!RASC.x.length)RASC.x=[['','gota','#c9a06a']];if(!RASC.y.length)RASC.y=[['','
 if(location.hash=='#produto/novo')rota();else location.hash='produto/novo';aviso('Complete tamanhos e preços e clique em Salvar.',4000)}
 if(e.data.tipo=='produtoAtualizado'){PR=[];aviso('Imagens salvas no produto.')}});
 
+
+
+/* ---------- importar da Franqueados Club (GO) ---------- */
+let IMP={url:'',itens:[]};
+async function importar(mn){
+const R2=v=>v?R(v):'—';
+const tabela=()=>{const L=IMP.itens;if(!L.length)return'';const novos=L.filter(i=>!i.existe&&!i.erro&&!i.feito);
+return`<div class="row"><b class="sp">${L.length} produtos na página · ${L.filter(i=>i.existe).length} já estão na loja · ${novos.length} novos</b><label class="ck"><input type="checkbox" id="tdS" ${novos.length&&novos.every(i=>i.sel)?'checked':''}>Marcar todos os novos</label></div>
+<div class="pl">${L.map((i,x)=>{const tm=(i.tamanhos||[]).map(t=>{const sg=i.sugeridos?.[t.ml];return`<span style="white-space:nowrap">${t.ml} ml: custo ${R2(t.custo)} → venda ${sg?R(sg):'<b style="color:var(--am)">sem sugerido</b>'}${t.disponivel?'':' <b style="color:var(--er)">(sem estoque)</b>'}</span>`}).join(' · ');
+const st=i.feito?`<span class="st entregue">Importado</span> <a href="#produto/${encodeURIComponent(i.feito)}">abrir</a>`:i.existe?`<span class="st cancelado">Já existe</span> <a href="#produto/${encodeURIComponent(i.existe.k)}">${esc(i.existe.n)}</a>`:i.erro?`<span class="st cancelado">Erro</span>`:i.vai?'<span class="st novo">Importando…</span>':'<span class="st confirmado">Novo</span>';
+return`<div class="cd pi ${i.existe||i.feito?'oc':''}"><img src="${esc(i.fotos?.[0]||'')}" alt="" loading="lazy"><div><div class="nm">${esc(i.nome||i.slug)} <span class="sf">${esc(i.marca||'')} · ${esc(i.concentracao||'')} · ${esc(i.publico||'')}</span></div><div class="sf">${tm||esc(i.erro||'')}</div>${i.msg?`<div class="sf" style="color:${i.feito?'var(--am)':'var(--er)'}">${esc(i.msg)}</div>`:''}</div>
+<div class="ac">${st}${!i.existe&&!i.erro&&!i.feito?`<label class="ck"><input type="checkbox" data-x="${x}" ${i.sel?'checked':''} aria-label="Importar ${esc(i.nome)}"></label>`:''}</div></div>`}).join('')}</div>
+<div class="bar"><button class="bt" id="impG" ${novos.some(i=>i.sel)?'':'disabled'}>Importar selecionados (${novos.filter(i=>i.sel).length})</button><span class="sf">Entram <b>ocultos</b>, com preço sugerido, custo e fotos. Confira e clique em "Mostrar na loja".</span></div>`};
+const pinta=()=>{$('#tg').innerHTML=tabela()};
+mn.innerHTML=`<h1>Importar da Franqueados Club</h1>
+<div class="cd" style="display:grid;gap:10px"><label>Link da categoria (ou de um produto)<input type="text" id="gu" value="${esc(IMP.url||'https://franqueadosclubgo.com.br/femininos/')}" placeholder="https://franqueadosclubgo.com.br/femininos/"></label>
+<div class="row"><button class="bt" id="gb">Buscar produtos</button><span class="sf">Para outras páginas da categoria, cole o link da página 2, 3…</span></div><p class="ms" id="gm" role="status" style="margin:0"></p></div>
+<div id="tg" style="display:grid;gap:10px"></div>`;
+pinta();
+$('#gb').onclick=async()=>{const b=$('#gb'),m=$('#gm');IMP.url=$('#gu').value.trim();b.disabled=true;m.className='ms';m.textContent='Lendo a página da GO… pode levar uns 20 segundos.';
+try{const r=await api('go',{acao:'listar',url:IMP.url});IMP.itens=r.itens.map(i=>({...i,sel:!i.existe&&!i.erro}));m.textContent='';pinta()}catch(e){m.className='ms er';m.textContent=e.message}finally{b.disabled=false}};
+$('#tg').onchange=e=>{if(e.target.id=='tdS'){IMP.itens.forEach(i=>{if(!i.existe&&!i.erro&&!i.feito)i.sel=e.target.checked});pinta()}const x=e.target.dataset.x;if(x!=null){IMP.itens[+x].sel=e.target.checked;pinta()}};
+$('#tg').onclick=async e=>{if(e.target.id!='impG')return;const fila=IMP.itens.filter(i=>i.sel&&!i.existe&&!i.feito&&!i.erro);let ok=0;
+for(const i of fila){i.vai=true;pinta();try{const r=await api('go',{acao:'importar',url:i.url});i.feito=r.produto.k;i.msg=(r.avisos||[]).join(' · ');ok++;PR=[]}catch(x){if(x.status==409){i.existe={k:'',n:'já cadastrado'};}i.msg=x.message}i.vai=false;i.sel=false;pinta()}
+aviso(`${ok} ${ok==1?'produto importado':'produtos importados'} como ocultos.`,4000)}}
 
 /* ---------- banners da página inicial ---------- */
 async function banners(mn){const{config:c}=await api('config');let L=(c.banners||[]).map(b=>({...b}));

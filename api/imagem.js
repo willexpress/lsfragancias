@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     if (!PROMPTS[tipo] || tipo === 'validar') return responder(res, 400, { erro: 'Tipo de imagem desconhecido.' });
     if (!foto) return responder(res, 400, { erro: 'Envie a foto do perfume.' });
     if (tipo === 'caixa' && !info.foto_mostra_caixa && !fotoCaixa)
-      return responder(res, 422, { erro: 'A foto não mostra a caixa. Envie também uma foto da caixa original: o sistema não inventa embalagem.' });
+      return responder(res, 422, { erro: 'A foto não mostra a caixa. Clique em "Enviar foto da caixa" e mande uma foto da caixa original: o sistema não inventa embalagem.' });
     if ((tipo === 'aquarela' || tipo === 'notas' || tipo === 'sensory_campaign') && (info.escolhidas || []).length < 3)
       return responder(res, 422, { erro: 'Faltam as 3 notas confirmadas. Preencha as notas antes de gerar esta imagem.' });
     if (!dentroDoLimite(1)) return responder(res, 429, { erro: 'Limite de imagens por hora atingido.' });

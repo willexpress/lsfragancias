@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     if (CFG.mock) {
       return responder(res, 200, { info: {
         marca: marca || 'Marca Teste', nome: nome || 'Perfume Teste', versao: '', concentracao: 'Eau de Parfum',
-        volume_ml: 100, confianca: 0.9, foto_mostra_caixa: true, frasco_descricao: 'test', caixa_descricao: 'test',
+        volume_ml: 100, confianca: 0.9, foto_mostra_caixa: process.env.MOCK_CAIXA !== '0', frasco_descricao: 'test', caixa_descricao: 'test',
         notas: { topo: ['Laranja'], coracao: ['Rosa'], fundo: ['Baunilha'] },
         escolhidas: [{ pt: 'Laranja', en: 'Orange', camada: 'topo', tipo: 'fruta' }, { pt: 'Rosa', en: 'Rose', camada: 'coracao', tipo: 'flor' }, { pt: 'Baunilha', en: 'Vanilla', camada: 'fundo', tipo: 'especiaria' }],
         fontes: [], alertas: ['Modo de teste: nada foi enviado à OpenAI.'] } });
