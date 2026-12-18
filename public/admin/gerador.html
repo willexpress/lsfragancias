@@ -81,7 +81,7 @@ main{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 80px;display:grid
 <div style="display:grid;gap:14px">
 <p class="sf" style="margin:0">Só a foto já basta. Se você souber marca e nome, ajuda a IA a acertar a versão.</p>
 <div class="g2"><div><label for="marca">Marca (opcional)</label><input type="text" id="marca" placeholder="Creed"></div><div><label for="nome">Nome (opcional)</label><input type="text" id="nome" placeholder="Wild Vetiver"></div></div>
-<div class="mini"><div class="dz" id="dz2"><input type="file" id="f2" accept="image/*" aria-label="Escolher a foto da caixa"><div>Foto da caixa</div></div><p class="sf" style="margin:0">Opcional. Só se a foto principal não mostrar a caixa original. Sem caixa nenhuma, a imagem com caixa não é gerada: o sistema não inventa embalagem.</p></div>
+<div class="mini"><div class="dz" id="dz2"><input type="file" id="f2" accept="image/*" aria-label="Escolher a foto da caixa"><div>Foto da caixa</div></div><p class="sf" style="margin:0">Opcional. Se a foto principal não mostrar a caixa, o gerador busca sozinho a foto dela, primeiro na Franqueados Club e depois na internet. Use este campo se quiser mandar outra foto da caixa. Sem nenhuma foto da caixa, as imagens com caixa não são geradas: o sistema não inventa embalagem.</p></div>
 <label class="ck" id="soL" hidden><input type="checkbox" id="so" checked>Gerar só as imagens que faltam neste perfume</label>
 <label class="ck"><input type="checkbox" id="rev">Parar para eu conferir o perfume e as notas antes de gerar as imagens</label>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt" id="gerar" disabled>Gerar todas as imagens</button><button class="bt s" id="cont" hidden>Continuar de onde parou</button></div>
@@ -177,9 +177,9 @@ const slug=()=>((S.info?[S.info.marca,S.info.nome,S.info.versao].filter(Boolean)
 const nomeArq=t=>`${slug()}-${{original:'original',caixa:'caixa',caixa_sozinha:'caixa-sozinha',aquarela:'aquarela',notas:'notas-desktop',mobile:'notas-mobile',sensory_campaign:'campanha-sensorial'}[t]}.webp`;
 const desenha=()=>{$('#res').hidden=false;$('#gl').innerHTML=TIPOS.map(([t,n])=>{const u=S.img[t],v=S.val[t],e=S.erro[t],vs=(S.ver[t]||[]).length;return`<article class="im ${t=='mobile'?'mob':''}"><div class="vw">${u?`<img src="${u}" alt="${esc(n)}">`:`<span class="sf">${e?'Não gerada':'Aguardando'}</span>`}</div><div class="tx"><h3>${esc(n)}</h3>
 ${e?`<p class="st er" style="margin:0">${esc(e)}</p>`:''}${v?`<p class="st ${v.ok?'ok':'er'}" style="margin:0">${v.ok?'Conferida: nenhum problema visto.':'Conferir: '+esc(v.problemas.join(' · '))}</p>`:''}
-<div class="ac">${t!='mobile'?`<button class="bt s p" data-r="${t}" ${rodando?'disabled':''}>${u?'Refazer':'Gerar'}</button>`:''}${(t=='caixa'||t=='caixa_sozinha')&&!u?`<button class="bt s p" data-cx>${S.fotoCaixa?'Trocar foto da caixa':'Enviar foto da caixa'}</button>`:''}${u?`<button class="bt s p" data-b="${t}">Baixar</button>`:''}${vs?`<button class="bt s p" data-v="${t}" ${rodando?'disabled':''}>Voltar à anterior</button>`:''}</div></div></article>`}).join('');
+<div class="ac">${t!='mobile'?`<button class="bt s p" data-r="${t}" ${rodando?'disabled':''}>${u?'Refazer':'Gerar'}</button>`:''}${(t=='caixa'||t=='caixa_sozinha')&&!u?`<button class="bt s p" data-bcx ${rodando?'disabled':''}>Buscar a caixa na internet</button><button class="bt s p" data-cx>${S.fotoCaixa?'Trocar foto da caixa':'Enviar foto da caixa'}</button>`:''}${u?`<button class="bt s p" data-b="${t}">Baixar</button>`:''}${vs?`<button class="bt s p" data-v="${t}" ${rodando?'disabled':''}>Voltar à anterior</button>`:''}</div></div></article>`}).join('');
 $('#zip').disabled=!Object.keys(S.img).length||rodando;montaSalvar()};
-$('#gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-cx')){$('#f2').click();return}if(b.dataset.r)refaz(b.dataset.r);if(b.dataset.b)baixa(b.dataset.b);if(b.dataset.v){const t=b.dataset.v;S.img[t]=S.ver[t].pop();S.val[t]=null;if(t=='notas')fazMobile();salva();desenha()}};
+$('#gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-cx')){$('#f2').click();return}if(b.hasAttribute('data-bcx')){(async()=>{if(await puxaCaixa(true)){leNotas();gera(['caixa','caixa_sozinha'].filter(t=>!S.img[t]))}})();return}if(b.dataset.r)refaz(b.dataset.r);if(b.dataset.b)baixa(b.dataset.b);if(b.dataset.v){const t=b.dataset.v;S.img[t]=S.ver[t].pop();S.val[t]=null;if(t=='notas')fazMobile();salva();desenha()}};
 const baixa=t=>{const a=document.createElement('a');a.href=S.img[t];a.download=nomeArq(t);document.body.append(a);a.click();a.remove()};
 $('#zip').onclick=async()=>{const z=new JSZip();for(const[t]of TIPOS)if(S.img[t])z.file(nomeArq(t),S.img[t].split(',')[1],{base64:true});const b=await z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'-imagens.zip';document.body.append(a);a.click();a.remove()};
 
@@ -201,12 +201,21 @@ if(!S.info){passo('id','vai');try{S.info=(await api('identificar',{foto:S.foto,m
 const fraco=(S.info.confianca||0)<.7||(S.info.escolhidas||[]).length<3;if($('#rev').checked||fraco){$('#msg').textContent=fraco?'Confira o perfume e as notas abaixo antes de continuar.':'Confira e toque em "Está certo, gerar as imagens".';return}}
 else{passo('id','ok');leNotas()}
 if($('#seg'))$('#seg').hidden=true;
-for(const t of lista||pendentes())await umaImagem(t);
+const fila=lista||pendentes();if(fila.some(t=>t=='caixa'||t=='caixa_sozinha'))await puxaCaixa();
+for(const t of fila)await umaImagem(t);
 passo('val','ok');$('#msg').textContent=Object.keys(S.erro).length?'Algumas imagens não saíram. As prontas foram guardadas: use "Gerar" no card para tentar de novo.':'Imagens concluídas.'}
 finally{rodando=false;$('#gerar').disabled=!S.foto;$('#cont').hidden=!(S.info&&pendentes().length);desenha();salva()}};
 const refaz=t=>{leNotas();gera([t])};
 $('#gerar').onclick=()=>{const so=S.alvo&&$('#so').checked&&PRODS?faltam(S.alvo).filter(t=>!S.img[t]):null;if(so){if(!so.length){$('#msg').textContent='Este perfume já tem todas as imagens. Desmarque "Gerar só as que faltam" para refazer.';return}return gera(so)}if(S.info&&Object.keys(S.img).length&&!window.confirmar){$('#msg').innerHTML='Isso refaz tudo do zero. <button class="bt s p" id="sim">Refazer tudo</button>';$('#sim').onclick=()=>{S.info=null;S.img={};S.ver={};S.val={};S.erro={};S.cham=0;est={};$('#idn').hidden=true;gera()};return}gera()};
 $('#cont').onclick=()=>{const so=S.alvo&&$('#so').checked&&PRODS?faltam(S.alvo).filter(t=>!S.img[t]):null;gera(so&&so.length?so:undefined)};
+
+
+/* busca a foto da caixa no site da Franqueados Club quando ela não veio na foto nem no cadastro */
+const puxaCaixa=async(forcar)=>{if(S.fotoCaixa&&!forcar)return true;if(S.info?.foto_mostra_caixa&&!forcar)return true;
+const nome=S.info?.nome||$('#nome').value,marca=S.info?.marca||$('#marca').value;if(!nome)return false;
+$('#msg').textContent='Procurando a foto da caixa (Franqueados Club e, se não tiver lá, internet)…';
+try{const r=await api('go',{acao:'caixa',nome,marca});if(r.achou){S.fotoCaixa=r.imagem;mostraFoto('#dz2',S.fotoCaixa);await salva();let o='';try{o=new URL(r.fonte).hostname.replace(/^www\./,'')}catch{}$('#msg').textContent='Foto da caixa encontrada'+(o?' em '+o:'')+'.';return true}$('#msg').textContent=r.motivo+' Envie uma foto da caixa no quadro "Foto da caixa".';return false}
+catch(e){$('#msg').textContent='Não consegui buscar a caixa: '+e.message;return false}};
 
 /* ===== lista de perfumes da loja, com o que falta ===== */
 const CAMPO={original:'fr',caixa:'cf',caixa_sozinha:'cxi',aquarela:'desenho',notas:'ocd',mobile:'ocm',sensory_campaign:'camp'};

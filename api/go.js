@@ -2,7 +2,7 @@ import { CFG, openai, exigeAdmin, lerCorpo, responder, falha, extrairJSON } from
 import { listarProdutos, lerProduto, salvarProduto } from '../lib/banco.js';
 import { limparProduto } from '../lib/produto.js';
 import { guardarImagem } from '../lib/imagens.js';
-import { urlValida, parseCategoria, parseProduto, jaExiste, baixar, semAcento } from '../lib/go.js';
+import { urlValida, parseCategoria, parseProduto, jaExiste, baixar, semAcento, HOST as HOST_GO } from '../lib/go.js';
 
 // Importar da Franqueados Club (GO), só com senha.
 // {acao:'listar', url}   -> lê a página da categoria e devolve os produtos, marcando os que já existem
@@ -13,6 +13,7 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
     if (!exigeAdmin(req, res)) return;
     const c = await lerCorpo(req);
+    if (c.acao === 'caixa') return responder(res, 200, await fotoDaCaixa(String(c.nome || ''), String(c.marca || '')));
     const url = urlValida(c.url);
     if (!url) return responder(res, 400, { erro: 'Cole um link do site franqueadosclubgo.com.br.' });
     const existentes = await listarProdutos({ todos: true });
@@ -129,4 +130,90 @@ function fichaSimples(p, tipo) {
     a: [['Perfume', 60]], x: nt(topo, 'cit', '#e6d24a'), y: nt(cor, 'flor', '#f4c6d6'), z: nt(fundo, 'mad', '#a8794a'),
     u: { Dia: 3, Noite: 3, Calor: 3, Frio: 3 }, v: { 'Fixação': 3, 'Projeção': 3 },
   };
+}
+
+// Procura o perfume na Franqueados Club (site do seu distribuidor, cujas fotos você pode usar)
+// e devolve a foto em que aparece a caixa original, para servir de referência ao gerador.
+async function fotoDaCaixa(nome, marca) {
+  const go = await fotoGO(nome, marca).catch(e => ({ achou: false, motivo: e.message }));
+  if (go.achou) return go;
+  const web = await fotoWeb(nome, marca).catch(e => ({ achou: false, motivo: 'Busca na internet falhou: ' + e.message }));
+  if (web.achou) return web;
+  return { achou: false, motivo: `${go.motivo} ${web.motivo}`.trim() };
+}
+
+async function fotoGO(nome, marca) {
+  if (!nome.trim()) return { achou: false, motivo: 'Sem o nome do perfume.' };
+  const busca = await baixar(`https://${HOST_GO}/search/?q=${encodeURIComponent((nome + ' ' + marca).trim())}`);
+  const alvo = [{ k: 'alvo', n: nome, m: marca }];
+  let produto = null;
+  for (const l of parseCategoria(busca).slice(0, 8)) {
+    if (/decant|hidratante|body|pasta|kit|miniatura|sabonete|creme/i.test(l.slug)) continue;
+    try { const p = parseProduto(await baixar(l.url), l.url); if (jaExiste(p, alvo)) { produto = p; break; } } catch { /* tenta o próximo */ }
+  }
+  if (!produto) return { achou: false, motivo: 'Não achei esse perfume na Franqueados Club.' };
+  const fotos = produto.fotos.slice(0, 6);
+  if (!fotos.length) return { achou: false, motivo: 'O produto na Franqueados Club não tem fotos.' };
+  let indice = fotos.length > 1 ? 1 : -1;
+  if (!CFG.mock && process.env.OPENAI_API_KEY) {
+    try {
+      const content = [{ type: 'input_text', text: `These are product photos of the perfume "${marca} ${nome}". Which photo shows its original retail BOX most clearly, with the front of the box visible (alone or next to the bottle)? Ignore lifestyle photos where the box is small or hidden. Answer ONLY with JSON: {"indice": number from 0 to ${fotos.length - 1}, or -1 if none shows the box}` },
+        ...fotos.map(u => ({ type: 'input_image', image_url: u }))];
+      const r = await openai().responses.create({ model: CFG.visao, input: [{ role: 'user', content }] });
+      const j = extrairJSON(r.output_text || '');
+      if (Number.isInteger(j?.indice)) indice = j.indice;
+    } catch { /* fica com o palpite */ }
+  }
+  if (indice < 0 || !fotos[indice]) return { achou: false, motivo: 'Na Franqueados Club não tem uma foto com a caixa desse perfume.' };
+  const { buf, tipo } = await baixar(fotos[indice], 'img');
+  return { achou: true, fonte: produto.url, imagem: `data:${tipo};base64,${buf.toString('base64')}` };
+}
+
+// Sem a caixa na Franqueados Club: a OpenAI procura na internet (site da marca primeiro, depois outras lojas)
+// uma foto da caixa original. A foto serve só de referência para o gerador; ela não é publicada na loja.
+async function fotoWeb(nome, marca) {
+  if (CFG.mock || !process.env.OPENAI_API_KEY) return { achou: false, motivo: 'Sem a OpenAI para buscar na internet.' };
+  const r = await openai().responses.create({
+    model: CFG.visao, tools: [{ type: 'web_search' }],
+    input: `Find photos on the web of the ORIGINAL RETAIL BOX (packaging) of the perfume "${marca} ${nome}".
+Prefer the brand's official website, then well-known perfume shops. The photo must show this exact product's box, front visible
+(alone or next to the bottle). Answer ONLY with JSON: {"imagens":[{"url":"direct https link to the image file (jpg/png/webp)","pagina":"page where it was found"}]} with up to 5 items, best first.`,
+  });
+  const lista = (extrairJSON(r.output_text || '')?.imagens || []).filter(i => seguro(i?.url)).slice(0, 5);
+  if (!lista.length) return { achou: false, motivo: 'Também não achei uma foto da caixa na internet.' };
+  const baixadas = [];
+  for (const i of lista) {
+    try {
+      const x = await fetch(i.url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*' }, redirect: 'follow' });
+      const tipo = (x.headers.get('content-type') || '').split(';')[0];
+      if (!x.ok || !/^image\/(jpeg|png|webp)$/.test(tipo)) continue;
+      const buf = Buffer.from(await x.arrayBuffer());
+      if (buf.length < 8000 || buf.length > 6e6) continue;
+      baixadas.push({ ...i, tipo, dataUrl: `data:${tipo};base64,${buf.toString('base64')}` });
+      if (baixadas.length >= 4) break;
+    } catch { /* tenta a próxima */ }
+  }
+  if (!baixadas.length) return { achou: false, motivo: 'Achei fotos da caixa na internet, mas os sites não deixaram baixar.' };
+  // confere qual foto mostra mesmo a caixa DESTE perfume
+  let indice = 0;
+  try {
+    const content = [{ type: 'input_text', text: `Which photo shows the original retail box of "${marca} ${nome}" most clearly, front visible? It must be this exact product (same name and version). Answer ONLY with JSON: {"indice": number from 0 to ${baixadas.length - 1}, or -1 if none}` },
+      ...baixadas.map(b => ({ type: 'input_image', image_url: b.dataUrl }))];
+    const v = await openai().responses.create({ model: CFG.visao, input: [{ role: 'user', content }] });
+    const j = extrairJSON(v.output_text || '');
+    if (Number.isInteger(j?.indice)) indice = j.indice;
+  } catch { /* fica com a primeira */ }
+  if (indice < 0 || !baixadas[indice]) return { achou: false, motivo: 'As fotos que achei na internet não eram da caixa certa.' };
+  return { achou: true, fonte: baixadas[indice].pagina || baixadas[indice].url, imagem: baixadas[indice].dataUrl };
+}
+
+// só links https de sites públicos (nada de endereços internos)
+function seguro(u) {
+  try {
+    const x = new URL(String(u));
+    if (x.protocol !== 'https:') return false;
+    const h = x.hostname.toLowerCase();
+    if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || /^[\d.]+$/.test(h) || h.includes(':')) return false;
+    return true;
+  } catch { return false; }
 }

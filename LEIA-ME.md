@@ -21,7 +21,10 @@ As variáveis `OPENAI_API_KEY` e `ADMIN_PASSWORD` que você já cadastrou contin
 - **Se o projeto veio do GitHub:** no repositório, apague os arquivos antigos e suba todos os desta pasta, menos `node_modules`. A Vercel faz o deploy sozinha.
 - **Se você usou `npx vercel`:** dentro desta pasta, rode `npx vercel --prod`.
 
-### 2. Ligar o banco de dados (Neon)
+### 2. Ligar o banco de dados (só na primeira vez)
+
+Se o painel já mostra "Banco de dados: ligado" em Visão geral, pule este passo: o banco que você já criou continua valendo. Atualizar os arquivos nunca pede banco novo.
+
 
 1. Na Vercel, abra o projeto e vá na aba **Storage**.
 2. Clique em **Create Database** (ou **Connect Database**) e escolha **Neon** (Postgres).
@@ -66,7 +69,7 @@ Abra http://localhost:3000 (loja) e http://localhost:3000/admin (senha `teste`).
 
 ## O que o gerador garante
 
-- **Não inventa caixa.** Se a foto não mostrar a caixa original, a imagem com caixa só sai se você subir também uma foto da caixa.
+- **Não inventa caixa.** Se a foto não mostrar a caixa original, o gerador busca a foto da caixa: primeiro no site da Franqueados Club (seu distribuidor); se não tiver lá, a OpenAI procura na internet (site da marca primeiro, depois lojas) e confere se é a caixa certa. A foto achada serve só de referência e não é publicada. Se não achar em lugar nenhum, pede para você enviar uma foto da caixa.
 - **Não inventa notas.** Se a IA não confirmar as notas oficiais, a aquarela e as notas ficam paradas até você preencher.
 - Se a IA tiver menos de 70% de certeza de qual perfume é, ela para e pede para você conferir.
 - A chave da OpenAI fica só no servidor. Nenhuma página consegue ver a chave.
