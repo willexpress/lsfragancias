@@ -13,6 +13,8 @@ O que mudou:
 - Painel > Produtos: cada tamanho mostra custo, venda e lucro (R$ e % sobre o custo).
 - Painel > Produtos: botão "Puxar custos da GO" para os produtos sem custo.
   Ele grava só o custo; preço de venda, fotos e textos não mudam.
+- Banners: escolher onde o texto fica no celular (em cima, no meio, embaixo; esquerda, centro, direita).
+- Banners: tamanho do texto (padrão 100%, A− e A+ mudam os 3 textos juntos), separado para computador e celular, com prévia.
 - Barra do topo com setas e troca automática; faixa de marcas acima da foto da loja.
 
 Arquivos:

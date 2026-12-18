@@ -21,7 +21,8 @@ export default async function handler(req, res) {
       const link = v => { const s = String(v || '').trim(); return /^(#[\w\/-]*|\/[^\s"'<>]*|https:\/\/[^\s"'<>]+)$/.test(s) ? s.slice(0, 300) : '#perfumes'; };
       limpo.banners = (Array.isArray(c.banners) ? c.banners : []).slice(0, 8).map(b => ({
         d: url(b?.d), m: url(b?.m) || url(b?.d), ey: t(b?.ey, 40), t: t(b?.t, 90), sub: t(b?.sub, 180), bt: t(b?.bt, 30), href: link(b?.href),
-        lado: ['esq', 'dir', 'centro'].includes(b?.lado) ? b.lado : 'esq', tom: b?.tom === 'escuro' ? 'escuro' : 'claro', ativo: b?.ativo !== false,
+        lado: ['esq', 'dir', 'centro'].includes(b?.lado) ? b.lado : 'esq', posM: ['topo', 'meio', 'base'].includes(b?.posM) ? b.posM : 'base', alM: ['esq', 'dir', 'centro'].includes(b?.alM) ? b.alM : 'esq',
+        tam: Math.min(160, Math.max(60, Math.round(Number(b?.tam) || 100))), tamM: Math.min(160, Math.max(60, Math.round(Number(b?.tamM) || 100))), tom: b?.tom === 'escuro' ? 'escuro' : 'claro', ativo: b?.ativo !== false,
       })).filter(b => b.d);
     }
     for (const ch of ['logoClaro', 'logoEscuro']) if (ch in c) { const s = String(c[ch] || '').trim(); limpo[ch] = /^(https:\/\/|\/)[^\s"'<>]+$/.test(s) ? s.slice(0, 600) : ''; }
