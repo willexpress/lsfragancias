@@ -1,0 +1,22 @@
+{
+  "name": "ls-gerador-imagens",
+  "version": "1.0.0",
+  "description": "Gerador de imagens de perfumes com a API da OpenAI",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "teste": "MOCK=1 ADMIN_PASSWORD=teste node server.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "openai": "^7.77.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true,
+  "devDependencies": {
+    "jszip": "^3.10.1"
+  }
+}
