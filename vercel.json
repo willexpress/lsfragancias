@@ -1,0 +1,15 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/imagem.js": {
+      "maxDuration": 300
+    },
+    "api/identificar.js": {
+      "maxDuration": 300
+    },
+    "api/validar.js": {
+      "maxDuration": 300
+    }
+  }
+}
