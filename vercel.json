@@ -1,4 +1,8 @@
 {
   "outputDirectory": "public",
-  "functions": { "api/*.js": { "maxDuration": 300 } }
+  "functions": {
+    "api/imagem.js": { "maxDuration": 300 },
+    "api/identificar.js": { "maxDuration": 300 },
+    "api/validar.js": { "maxDuration": 300 }
+  }
 }

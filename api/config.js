@@ -1,0 +1,21 @@
+import { exigeAdmin, lerCorpo, responder, falha } from '../lib/comum.js';
+import { lerConfig, salvarConfig } from '../lib/banco.js';
+
+// GET público (a loja lê WhatsApp, frete e textos do topo); POST só com senha
+export default async function handler(req, res) {
+  try {
+    if (req.method === 'GET') {
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10');
+      return responder(res, 200, { config: await lerConfig() }, true);
+    }
+    if (req.method !== 'POST') return responder(res, 405, { erro: 'Método não aceito.' });
+    if (!exigeAdmin(req, res)) return;
+    const c = (await lerCorpo(req)).config || {};
+    const limpo = {};
+    if ('whatsapp' in c) limpo.whatsapp = String(c.whatsapp || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '').slice(0, 11);
+    if ('freteGratis' in c) limpo.freteGratis = Math.max(0, Math.round(Number(c.freteGratis) || 0));
+    if ('topo' in c) limpo.topo = (Array.isArray(c.topo) ? c.topo : []).map(t => String(t).replace(/[<>]/g, '').trim().slice(0, 90)).filter(Boolean).slice(0, 6);
+    if ('instagram' in c) limpo.instagram = String(c.instagram || '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
+    return responder(res, 200, { config: await salvarConfig(limpo) });
+  } catch (e) { return falha(res, e); }
+}

@@ -1,90 +1,72 @@
-# Gerador de imagens IA · LS Fragâncias
+# LS Fragâncias: loja, painel e gerador de imagens
 
-Você sobe **uma foto** do perfume e o gerador cria, com a API da OpenAI:
+Tudo fica num projeto só na Vercel:
 
-| # | Arquivo | Formato | Como é feita |
-|---|---|---|---|
-| 1 | `marca-nome-original.webp` | 1536 × 1152 (4:3) | Edita a sua foto: só o frasco, fundo branco |
-| 2 | `marca-nome-caixa.webp` | 1536 × 1152 (4:3) | Frasco à esquerda e caixa à direita, de frente |
-| 3 | `marca-nome-aquarela.webp` | 1536 × 1152 (4:3) | Aquarela na bancada de laboratório, com 3 notas |
-| 4 | `marca-nome-notas-desktop.webp` | 2304 × 768 (3:1) | Três fotos das notas lado a lado |
-| 5 | `marca-nome-notas-mobile.webp` | 768 × 2304 (1:3) | **Sem IA**: a 4 cortada em 3 quadrados e empilhada |
+- **Loja**: `seusite.vercel.app/` (o que o cliente vê)
+- **Painel**: `seusite.vercel.app/admin` (com a senha `ADMIN_PASSWORD`). Tem Visão geral, Pedidos, Clientes, Produtos, Gerador de imagens e Configurações.
 
-Depois é só clicar em **Baixar todas (.zip)** e mandar o .zip no chat com o Claude. Os recortes e o cadastro na loja são feitos lá.
+## Código e dados ficam separados
 
-## O que ele faz sozinho
+- O **banco de dados** guarda só os dados: produtos, preços, estoque, fotos novas, pedidos, clientes e configurações.
+- O **código** (estes arquivos) cuida do visual e das funções.
+- Atualizar o código não apaga nem muda dados. O código só cria uma tabela quando ela ainda não existe e nunca mexe no que já está gravado.
+- O catálogo inicial (52 perfumes) só entra quando você clica em **Importar catálogo inicial** no painel. Esse botão só funciona com o banco vazio.
 
-- Identifica marca, nome, versão e concentração pela foto, e confere na internet (busca da OpenAI).
-- Busca as notas oficiais e escolhe 3 (de preferência topo, coração e fundo). Você pode trocar antes de gerar.
-- Gera as imagens uma por vez. Se uma falhar, as outras ficam guardadas; o botão **Continuar de onde parou** termina o que faltou.
-- Confere cada imagem contra a sua foto (mesmo perfume, frasco sem distorção, nomes certos). É uma ajuda, não uma garantia: olhe sempre antes de usar.
-- Guarda o trabalho no navegador: se fechar a página, ao voltar está tudo lá.
-- **Refazer** em cada imagem gera só aquela; **Voltar à anterior** desfaz (guarda as 3 últimas).
+## Como colocar no ar (no mesmo projeto do gerador)
 
-## O que ele se recusa a fazer
+As variáveis `OPENAI_API_KEY` e `ADMIN_PASSWORD` que você já cadastrou continuam valendo.
 
-- **Não inventa caixa.** Se a foto não mostrar a caixa original, a imagem 2 só sai se você subir também uma foto da caixa (campo opcional).
-- **Não inventa notas.** Se a IA não confirmar as notas oficiais, a aquarela e as notas ficam paradas até você preencher.
-- Se a IA tiver menos de 70% de certeza de qual perfume é, ele para e pede para você conferir.
-- Ele **não baixa fotos de outras lojas** (Sephora, Época etc.) para usar como base: essas fotos têm dono. A base é sempre a sua foto.
+### 1. Trocar os arquivos do projeto
 
-## Como colocar no ar (Vercel, uns 10 minutos)
+- **Se o projeto veio do GitHub:** no repositório, apague os arquivos antigos e suba todos os desta pasta, menos `node_modules`. A Vercel faz o deploy sozinha.
+- **Se você usou `npx vercel`:** dentro desta pasta, rode `npx vercel --prod`.
 
-1. Crie uma conta grátis em vercel.com e uma chave em platform.openai.com (API keys). A conta da OpenAI precisa de saldo.
-2. Suba esta pasta para um repositório no GitHub (ou use `npx vercel` dentro da pasta).
-3. Na Vercel, **Add New → Project**, escolha o repositório. Não precisa mudar nada de build.
-4. Em **Settings → Environment Variables**, cadastre:
-   - `OPENAI_API_KEY`: a sua chave da OpenAI
-   - `ADMIN_PASSWORD`: uma senha forte para entrar no gerador
-   - (opcionais) `OPENAI_IMAGE_MODEL`, `OPENAI_VISION_MODEL`, `OPENAI_IMAGE_QUALITY`, `LIMITE_IMAGENS_HORA`
-5. Faça o deploy e abra o endereço que a Vercel mostrar. Entre com a senha.
+### 2. Ligar o banco de dados (Neon)
 
-A chave da OpenAI fica só no servidor; a página nunca a vê.
+1. Na Vercel, abra o projeto e vá na aba **Storage**.
+2. Clique em **Create Database** (ou **Connect Database**) e escolha **Neon** (Postgres).
+3. Aceite o plano grátis, escolha a região mais perto (por exemplo São Paulo, se aparecer) e conecte ao projeto.
+4. A Vercel cria sozinha a variável `DATABASE_URL`. Não precisa copiar nada.
 
-**Plano da Vercel:** cada imagem pode levar de 30 s a 2 min. O `vercel.json` já pede até 300 s por chamada, o que funciona no plano atual da Vercel com "Fluid compute" (padrão). Se aparecer erro de tempo esgotado, rode no Railway ou Render (abaixo).
+### 3. Ligar o armazenamento de imagens (Blob)
 
-### Outra opção: Railway ou Render
+1. Ainda em **Storage**, clique em **Create** e escolha **Blob**.
+2. Em acesso, escolha **Public**, para a loja conseguir mostrar as fotos.
+3. Conecte ao projeto. A Vercel cria a variável do Blob sozinha.
 
-Crie um serviço Node apontando para esta pasta, com o comando `npm start`, e as mesmas variáveis de ambiente.
+### 4. Fazer o Redeploy
 
-### No seu computador
+Vá em **Deployments → … → Redeploy** e espere ficar **Ready**.
+
+### 5. Primeiro acesso ao painel
+
+1. Abra `seusite.vercel.app/admin` e entre com a senha.
+2. Em **Visão geral**, confira se aparecem os 3 itens como **ligado**: banco, imagens e OpenAI.
+3. Clique em **Importar catálogo inicial**. Faça isso uma vez só.
+4. Em **Configurações**, coloque o **WhatsApp** que recebe os pedidos.
+
+## Como funciona no dia a dia
+
+- **Pedidos:** o cliente monta a sacola e clica em "Finalizar pelo WhatsApp". A loja pede nome, WhatsApp e endereço, grava o pedido com um código (ex.: LS7K2AB9F) e abre o WhatsApp com a mensagem pronta. No painel você muda o status (Novo, Confirmado, Pago, Saiu para entrega, Entregue, Cancelado) e escreve anotações.
+- **Preços e estoque:** são conferidos no servidor na hora do pedido. Ninguém consegue comprar com um preço alterado no navegador nem levar um tamanho marcado como "sem estoque".
+- **Clientes:** a lista sai dos pedidos, agrupada pelo WhatsApp, com quantos pedidos cada um fez e quanto gastou.
+- **Produtos:** você cadastra, edita, oculta, exclui e muda a ordem. Em cada tamanho tem o preço, o seu custo (não aparece na loja; mostra a margem) e "sem estoque".
+- **Gerador:** no topo aparece a lista de todos os perfumes, mostrando quais já têm as 6 imagens e quais ainda têm imagens faltando. Clique num perfume e o gerador já usa a foto e o nome do cadastro. Se preferir, arraste uma foto nova para a OpenAI analisar. Depois clique em **Salvar no produto** e as imagens vão direto para a loja. A foto principal sai sem o fundo branco.
+- **As 6 imagens:** 1. perfume original · 2. com a caixa · 3. aquarela · 4. notas (computador) · 5. notas (celular, montada a partir da 4) · 6. campanha sensorial (foto publicitária quadrada com as 3 notas, arquivo `{perfume}-campanha-sensorial.webp`). Na loja, a campanha aparece na galeria do produto.
+- As mudanças aparecem na loja em até 1 minuto (a Vercel guarda a lista por alguns segundos para a loja ficar rápida).
+
+## Testar no seu computador (opcional)
 
 ```
 npm install
-cp .env.example .env    # e preencha
-node --env-file=.env server.js
+npm run teste
 ```
-Abra http://localhost:3000.
 
-Para testar a tela sem gastar nada: `npm run teste` (senha `teste`). Nesse modo nada vai para a OpenAI; as "imagens" são cópias da sua foto.
+Abra http://localhost:3000 (loja) e http://localhost:3000/admin (senha `teste`). Esse modo usa um banco de teste na pasta `.banco-teste`, salva fotos em `public/uploads` e não chama a OpenAI.
 
-## Modelos
+## O que o gerador garante
 
-Por padrão: `gpt-image-2.6-sunburst` para as imagens (o da OpenAI para edição fiel) e `gpt-6.3-astra` para identificar e pesquisar. Para trocar, mude as variáveis `OPENAI_IMAGE_MODEL` e `OPENAI_VISION_MODEL`, sem mexer no código.
-
-`OPENAI_IMAGE_QUALITY`: `low`, `medium`, `high` (padrão), `xhigh` ou `max`. Quanto maior, mais caro e mais lento.
-
-## Custos e limites
-
-- Cada perfume completo faz cerca de **9 chamadas**: 1 identificação, 4 imagens e 4 conferências. A tela mostra quantas foram feitas.
-- O preço depende do modelo e da qualidade: veja a tabela atual em platform.openai.com/pricing e o gasto real no painel da OpenAI.
-- `LIMITE_IMAGENS_HORA` (padrão 40) trava o gerador se alguém disparar chamadas demais.
-- O registro de cada geração e de cada erro aparece nos logs do servidor (na Vercel: aba **Logs**).
-
-## Mudar o estilo das imagens
-
-Os textos enviados à IA estão todos em `lib/prompts.js`. Dá para editar ali sem mexer no resto.
-
-## Arquivos
-
-- `public/index.html`: a tela do gerador
-- `api/identificar.js`: identifica o perfume e as notas
-- `api/imagem.js`: gera uma imagem
-- `api/validar.js`: confere uma imagem
-- `lib/prompts.js`: os prompts
-- `lib/comum.js`: senha, limite, configuração
-- `server.js`: servidor para Railway, Render ou o seu computador
-
-## Observação
-
-Este código foi testado no modo de teste (tela, andamento, recusa sem caixa, recusa sem notas, refazer, voltar à anterior, continuar após fechar, .zip e o corte da versão de celular). As chamadas reais à OpenAI só podem ser testadas com a sua chave: na primeira vez, gere um perfume só e confira o resultado antes de usar em lote.
+- **Não inventa caixa.** Se a foto não mostrar a caixa original, a imagem com caixa só sai se você subir também uma foto da caixa.
+- **Não inventa notas.** Se a IA não confirmar as notas oficiais, a aquarela e as notas ficam paradas até você preencher.
+- Se a IA tiver menos de 70% de certeza de qual perfume é, ela para e pede para você conferir.
+- A chave da OpenAI fica só no servidor. Nenhuma página consegue ver a chave.
