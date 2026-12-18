@@ -13,6 +13,7 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
     if (!exigeAdmin(req, res)) return;
     const c = await lerCorpo(req);
+    if (c.acao === 'custos') return responder(res, 200, await puxarCusto(String(c.k || '')));
     if (c.acao === 'caixa') return responder(res, 200, await fotoDaCaixa(String(c.nome || ''), String(c.marca || '')));
     const url = urlValida(c.url);
     if (!url) return responder(res, 400, { erro: 'Cole um link do site franqueadosclubgo.com.br.' });
@@ -216,4 +217,31 @@ function seguro(u) {
     if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || /^[\d.]+$/.test(h) || h.includes(':')) return false;
     return true;
   } catch { return false; }
+}
+
+// Preenche SÓ o custo de um produto já cadastrado, com os valores da Franqueados Club.
+// Não mexe em preço, fotos, textos nem estoque. Roda só quando o dono clica no botão do painel.
+async function puxarCusto(k) {
+  const lido = await lerProduto(k);
+  if (!lido) return { ok: false, motivo: 'Produto não encontrado.' };
+  const { ativo, ordem, atualizado, ...atual } = lido;
+  let tamanhos = null, fonte = '';
+  if (CFG.mock) { tamanhos = (atual.mls || []).map((ml, i) => ({ ml, custo: Math.round((atual.p?.[i] || 0) * 0.62 * 100) / 100 })); fonte = 'mock'; }
+  else {
+    const busca = await baixar(`https://${HOST_GO}/search/?q=${encodeURIComponent((atual.n + ' ' + (atual.m || '')).trim())}`);
+    const links = parseCategoria(busca).filter(l => !/decant|hidratante|body|pasta|kit|miniatura|sabonete|creme|refil/i.test(l.slug)).slice(0, 8);
+    links.sort((a, b) => (b.slug === atual.go) - (a.slug === atual.go));
+    for (const l of links) {
+      try {
+        const p = parseProduto(await baixar(l.url), l.url);
+        if (p.tamanhos.length && (l.slug === atual.go || jaExiste(p, [atual]))) { tamanhos = p.tamanhos; fonte = p.url; break; }
+      } catch { /* tenta o próximo */ }
+    }
+  }
+  if (!tamanhos) return { ok: false, motivo: 'Não achei esse perfume na Franqueados Club.' };
+  const custo = (atual.mls || []).map(ml => (tamanhos.find(t => t.ml === ml) || {}).custo || 0);
+  if (!custo.some(Boolean)) return { ok: false, motivo: 'Achei o perfume, mas nenhum tamanho bate com os da loja.', fonte };
+  const { dados } = limparProduto({ ...atual, custo });
+  await salvarProduto(k, dados);
+  return { ok: true, custo, fonte, faltou: (atual.mls || []).filter((m, i) => !custo[i]) };
 }

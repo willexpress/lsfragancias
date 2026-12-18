@@ -24,6 +24,7 @@ export default async function handler(req, res) {
         lado: ['esq', 'dir', 'centro'].includes(b?.lado) ? b.lado : 'esq', tom: b?.tom === 'escuro' ? 'escuro' : 'claro', ativo: b?.ativo !== false,
       })).filter(b => b.d);
     }
+    for (const ch of ['logoClaro', 'logoEscuro']) if (ch in c) { const s = String(c[ch] || '').trim(); limpo[ch] = /^(https:\/\/|\/)[^\s"'<>]+$/.test(s) ? s.slice(0, 600) : ''; }
     if ('instagram' in c) limpo.instagram = String(c.instagram || '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
     return responder(res, 200, { config: await salvarConfig(limpo) });
   } catch (e) { return falha(res, e); }

@@ -1,7 +1,21 @@
-ATUALIZAÇÃO: banners pelo painel + importar da GO + caixa sozinha no gerador
+COMO SUBIR ESTA ATUALIZAÇÃO (não mexe no banco de dados)
 
-Na página inicial do repositório no GitHub: Add file > Upload files.
-Abra esta pasta no Mac, selecione tudo (Cmd+A) e arraste.
-O GitHub substitui os arquivos antigos e cria os novos. Commit changes.
+1. No GitHub, abra o repositório lsfragancias.
+2. Clique em "Add file" > "Upload files".
+3. Arraste as pastas "api", "lib" e "public" de dentro deste zip
+   (elas substituem só os arquivos com o mesmo nome).
+4. Clique em "Commit changes". A Vercel publica sozinha em 1 ou 2 minutos.
 
-Nada no banco é apagado.
+O que mudou:
+- Logo Le Santinne no topo (versão bordô) e no rodapé (versão dourada).
+- Painel > Configurações > "Logo da loja": subir logo para fundo claro e para fundo escuro.
+- Fonte Figtree nos títulos dos banners e dos cards de perfume.
+- Painel > Produtos: cada tamanho mostra custo, venda e lucro (R$ e % sobre o custo).
+- Painel > Produtos: botão "Puxar custos da GO" para os produtos sem custo.
+  Ele grava só o custo; preço de venda, fotos e textos não mudam.
+- Barra do topo com setas e troca automática; faixa de marcas acima da foto da loja.
+
+Arquivos:
+api/go.js, api/config.js, api/upload.js, lib/banco.js,
+public/index.html, public/admin/index.html,
+public/img/logo-claro.webp, public/img/logo-escuro.webp

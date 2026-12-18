@@ -1,7 +1,7 @@
 import { exigeAdmin, lerCorpo, responder, falha, dataUrlParaBuffer } from '../lib/comum.js';
 import { guardarImagem } from '../lib/imagens.js';
 
-const CAMPOS = ['fr', 'cf', 'cxi', 'desenho', 'ocd', 'ocm', 'camp', 'banner', 'extra'];
+const CAMPOS = ['fr', 'cf', 'cxi', 'desenho', 'ocd', 'ocm', 'camp', 'banner', 'logo', 'extra'];
 // Recebe uma imagem já reduzida pelo navegador e devolve o endereço dela.
 // Não muda nenhum produto: quem grava o endereço no produto é o botão Salvar.
 export default async function handler(req, res) {
