@@ -1,5 +1,6 @@
-import { exigeAdmin, lerCorpo, responder, parametros, falha } from '../lib/comum.js';
-import { listarProdutos, criarPedido, listarPedidos, atualizarPedido, lerConfig, pedidosDoCliente, linkPagamento } from '../lib/banco.js';
+import { exigeAdmin, lerCorpo, responder, parametros, falha, dataUrlParaBuffer } from '../lib/comum.js';
+import { listarProdutos, criarPedido, listarPedidos, atualizarPedido, lerConfig, pedidosDoCliente, linkPagamento, criarAvaliacao, avaliacoesAprovadas, criarAvise, salvarCarrinho, carrinhoConvertido, contarPedidosFone } from '../lib/banco.js';
+import { guardarImagem } from '../lib/imagens.js';
 
 export const UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 
@@ -27,6 +28,39 @@ function podeConsultar(req) {
 }
 // o que o cliente vê do próprio pedido (sem anotação interna)
 const publico = p => ({ codigo: p.codigo, status: p.status, criado: p.criado, total: p.total, itens: (p.itens || []).map(i => ({ m: i.m, n: i.n, k: i.k, ml: i.ml, preco: i.preco, sacola: i.sacola, cor: i.cor, decant: !!i.decant })), frete: p.resumo?.frete || 'a combinar', pagamento: p.resumo?.pagamento || '', sacolasPagas: p.resumo?.sacolasPagas || 0, precoSacola: p.resumo?.precoSacola || 0, entrega: p.cliente?.receber === 'retirada' ? 'Retirada na loja' : [p.cliente?.endereco, p.cliente?.complemento, p.cliente?.bairro, p.cliente?.cidade, p.cliente?.uf].filter(Boolean).join(', ') });
+// limite por IP para as ações públicas (avaliar, avise-me, cesta, cupom)
+const usos = new Map();
+function pode(req, tipo, max) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim(), ch = tipo + ip;
+  const agora = Date.now(), l = (usos.get(ch) || []).filter(t => agora - t < 3600e3);
+  if (l.length >= max) return false;
+  l.push(agora); usos.set(ch, l);
+  if (usos.size > 8000) usos.clear();
+  return true;
+}
+const foneOk = v => { const f = String(v || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return /^\d{10,11}$/.test(f) ? f : ''; };
+// cupom: confere no servidor (ativo, valor mínimo, só primeira compra)
+async function confereCupom(cfg, cod, fone, base) {
+  const c = (cfg.cupons || []).find(x => x.ativo && x.codigo === String(cod || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  if (!c) return { erro: 'Cupom não encontrado ou expirado.' };
+  if (c.minimo && base < c.minimo) return { erro: `Esse cupom vale para compras a partir de R$ ${c.minimo.toFixed(2).replace('.', ',')}.` };
+  if (c.primeira) { if (!fone) return { erro: 'Escreva seu WhatsApp para usar o cupom de primeira compra.' }; if (await contarPedidosFone(fone)) return { erro: 'Esse cupom é só para a primeira compra.' }; }
+  const d = Math.round(Math.min(base, c.tipo === 'R$' ? c.valor : base * c.valor / 100) * 100) / 100;
+  return { cupom: c.codigo, desconto: d, texto: c.tipo === 'R$' ? `R$ ${c.valor.toFixed(2).replace('.', ',')} de desconto` : `${c.valor}% de desconto` };
+}
+// kits: desconto nos itens marcados com o kit, quando o kit está completo
+function descontoKits(cfg, itens) {
+  let d = 0; const usados = [];
+  for (const kit of (cfg.kits || []).filter(x => x.ativo !== false && x.desc > 0)) {
+    const doKit = itens.filter(x => x.kit === kit.id && !x.decant);
+    const sets = Math.min(...kit.itens.map(y => doKit.filter(x => x.k === y.k && x.ml === y.ml).length));
+    if (!sets || !Number.isFinite(sets)) continue;
+    const soma = kit.itens.reduce((s, y) => s + (doKit.find(x => x.k === y.k && x.ml === y.ml)?.preco || 0), 0);
+    const v = Math.round(soma * sets * kit.desc) / 100; d += v; usados.push({ id: kit.id, nome: kit.nome, desc: kit.desc, valor: v, vezes: sets });
+  }
+  return { valor: Math.round(d * 100) / 100, kits: usados };
+}
+
 const codigo = () => 'LS' + Date.now().toString(36).slice(-5).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
 
 // POST público: a loja grava o pedido antes de abrir o WhatsApp.
@@ -54,6 +88,48 @@ export default async function handler(req, res) {
       if (!L) return responder(res, 404, { erro: 'Não achei um pedido com esse número e esse WhatsApp. Confira os dois.' });
       const cfg = await lerConfig();
       return responder(res, 200, { pedidos: L.map(publico), nome: L[0]?.cliente?.nome || '', whatsapp: cfg.whatsapp });
+    }
+    // avaliações aprovadas (público)
+    if (c.acao === 'avaliacoes') return responder(res, 200, { avaliacoes: await avaliacoesAprovadas() });
+    // conferir cupom antes de fechar
+    if (c.acao === 'cupom') {
+      if (!pode(req, 'cp', 40)) return responder(res, 429, { erro: 'Muitas tentativas. Tente mais tarde.' });
+      const r = await confereCupom(await lerConfig(), c.codigo, foneOk(c.fone), Math.max(0, Number(c.subtotal) || 0));
+      return responder(res, r.erro ? 400 : 200, r);
+    }
+    // avaliação nova: fica pendente até você aprovar no painel
+    if (c.acao === 'avaliar') {
+      if (!pode(req, 'av', 6)) return responder(res, 429, { erro: 'Muitas avaliações seguidas. Tente mais tarde.' });
+      const nome = txt(c.nome, 60), texto = String(c.texto ?? '').replace(/[<>]/g, '').trim().slice(0, 800), nota = Math.round(Number(c.nota));
+      if (nome.length < 2 || texto.length < 3 || !(nota >= 1 && nota <= 5)) return responder(res, 400, { erro: 'Escreva seu nome, a nota e o que achou.' });
+      const fone = foneOk(c.fone), cod = String(c.codigo || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20);
+      const compra = !!(fone && cod && await pedidosDoCliente(fone, cod));
+      let foto = '';
+      if (c.foto) {
+        const { tipo, buf } = dataUrlParaBuffer(String(c.foto));
+        if (!/^image\/(jpeg|png|webp)$/.test(tipo) || buf.length > 2.5e6) return responder(res, 400, { erro: 'A foto precisa ser JPG, PNG ou WEBP de até 2,5 MB.' });
+        foto = await guardarImagem(`avaliacoes/${Date.now().toString(36)}.${tipo.split('/')[1].replace('jpeg', 'jpg')}`, buf, tipo);
+      }
+      await criarAvaliacao({ nome, nota, texto, foto, fone, codigo: compra ? cod : '', compra });
+      return responder(res, 200, { ok: true, compra });
+    }
+    // avise-me quando chegar
+    if (c.acao === 'avise') {
+      if (!pode(req, 'ap', 15)) return responder(res, 429, { erro: 'Muitos pedidos seguidos. Tente mais tarde.' });
+      const fone = foneOk(c.fone), k = String(c.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80);
+      if (!fone || !k) return responder(res, 400, { erro: 'Escreva seu WhatsApp com DDD.' });
+      const r = await criarAvise({ k, ml: Math.round(Number(c.ml) || 0), nome: txt(c.nome, 60), fone });
+      return responder(res, 200, { ok: true, repetido: !!r.repetido });
+    }
+    // cesta em andamento: o cliente escreveu o WhatsApp no checkout e ainda não fechou
+    if (c.acao === 'carrinho') {
+      if (!pode(req, 'cr', 30)) return responder(res, 200, { ok: true });
+      const fone = foneOk(c.fone);
+      if (!fone) return responder(res, 400, { erro: 'WhatsApp inválido.' });
+      const itens = (Array.isArray(c.itens) ? c.itens : []).slice(0, 40).map(x => ({ k: String(x?.k || '').slice(0, 80), n: txt(x?.n, 80), ml: Math.round(Number(x?.ml) || 0), v: txt(x?.v, 30) })).filter(x => x.k);
+      if (!itens.length) return responder(res, 200, { ok: true });
+      await salvarCarrinho({ fone, nome: txt(c.nome, 60), itens, total: Math.max(0, Math.round((Number(c.total) || 0) * 100) / 100) });
+      return responder(res, 200, { ok: true });
     }
     if (c.acao) {
       if (!exigeAdmin(req, res)) return;
@@ -104,7 +180,7 @@ export default async function handler(req, res) {
       const p = P[String(it.k)], ml = Number(it.ml), i = p ? p.mls.indexOf(ml) : -1;
       if (!p || i < 0) { faltam.push(String(it.k)); continue; }
       if (p.esg === 1 || (Array.isArray(p.esg) && p.esg.includes(ml))) { faltam.push(`${p.n} ${ml} ml`); continue; }
-      itens.push({ k: p.k, m: p.m, n: p.n, ml, preco: p.p[i], sacola: Number.isInteger(it.sacola) ? it.sacola : null, cor: txt(it.cor, 20) || null });
+      itens.push({ k: p.k, m: p.m, n: p.n, ml, preco: p.p[i], sacola: Number.isInteger(it.sacola) ? it.sacola : null, cor: txt(it.cor, 20) || null, ...(it.kit ? { kit: String(it.kit).replace(/[^a-z0-9-]/g, '').slice(0, 30) } : {}) });
     }
     if (faltam.length) return responder(res, 409, { erro: 'Alguns itens não estão mais disponíveis: ' + faltam.join(', ') + '. Atualize a página e confira a sacola.' });
     const perfumes = Math.round(itens.reduce((s, x) => s + x.preco, 0) * 100) / 100;
@@ -113,9 +189,18 @@ export default async function handler(req, res) {
     itens.filter(x => !x.decant).forEach(x => { const g = x.sacola ?? -1; (grupos[g] = grupos[g] || []).push(x); });
     const precoSacola = Number(cfg.sacolaPreco ?? 12) || 0;
     const sacolasPagas = Object.values(grupos).filter(g => g.length < 3 && g.some(x => x.cor)).length;
-    const total = Math.round((perfumes + sacolasPagas * precoSacola) * 100) / 100;
-    const resumo = { frete: cliente.receber === 'retirada' ? 'retirada' : cfg.freteGratis && perfumes >= cfg.freteGratis ? 'grátis' : 'a combinar', receber: cliente.receber, sacolas: Number(c.sacolas) || 0, sacolasPagas, precoSacola: sacolasPagas ? precoSacola : 0, perfumes };
+    const dk = descontoKits(cfg, itens);
+    let cup = null;
+    if (c.cupom) { cup = await confereCupom(cfg, c.cupom, fone, perfumes - dk.valor); if (cup.erro) return responder(res, 400, { erro: cup.erro }); }
+    // frete pela região escolhida (tabela do painel); grátis acima do valor; retirada sem frete
+    const regs = Array.isArray(cfg.fretes) ? cfg.fretes : [], ri = Number.isInteger(cl.regiao) ? cl.regiao : -1, reg = cliente.receber === 'entrega' && ri >= 0 ? regs[ri] : null;
+    const gratis = cfg.freteGratis && perfumes >= cfg.freteGratis;
+    const freteValor = cliente.receber === 'retirada' || gratis || !reg ? 0 : Number(reg.valor) || 0;
+    if (reg) cliente.regiao = reg.nome;
+    const total = Math.max(0, Math.round((perfumes - dk.valor - (cup?.desconto || 0) + sacolasPagas * precoSacola + freteValor) * 100) / 100);
+    const resumo = { frete: cliente.receber === 'retirada' ? 'retirada' : gratis ? 'grátis' : reg ? 'tabela' : 'a combinar', freteValor, regiao: reg?.nome || '', descontoKits: dk.valor, kits: dk.kits, cupom: cup?.cupom || '', descontoCupom: cup?.desconto || 0, receber: cliente.receber, sacolas: Number(c.sacolas) || 0, sacolasPagas, precoSacola: sacolasPagas ? precoSacola : 0, perfumes };
     const p = await criarPedido({ codigo: codigo(), cliente, itens, resumo, total });
+    carrinhoConvertido(fone).catch(() => {});
     return responder(res, 200, { pedido: { codigo: p.codigo, total: p.total, itens, resumo }, whatsapp: cfg.whatsapp, fone });
   } catch (e) { return falha(res, e); }
 }

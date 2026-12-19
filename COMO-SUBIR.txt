@@ -1,13 +1,15 @@
-LS Fragrâncias: atualização
+LS Fragâncias: atualização
 
 No GitHub, no repositório da loja (willexpress/lsfragancias), suba cada arquivo
 desta pasta no MESMO lugar (mesma pasta) e clique em Commit changes.
-Os arquivos substituem os antigos. Nada no banco de dados é apagado.
+Os arquivos substituem os antigos. Nada no banco de dados é apagado
+(as tabelas novas de avaliações, avise-me e cestas são criadas sozinhas).
 
-api/       -> config.js, pedidos.js, video.js
-lib/       -> banco.js, produto.js
-public/    -> index.html
+api/          -> clientes.js, config.js, pedidos.js, video.js
+lib/          -> banco.js, produto.js
+public/       -> index.html
 public/admin/ -> index.html, gerador.html, blob-client.js
 public/img/   -> cesta-tras.webp, cesta-frente.webp, logo-claro.webp, logo-escuro.webp
 
 A Vercel publica sozinha em cerca de 1 minuto.
+Depois, no painel, abra "Promoções e entrega" para cadastrar fretes, cupons, kits e selos.

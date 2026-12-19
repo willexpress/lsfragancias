@@ -1,12 +1,16 @@
-import { exigeAdmin, lerCorpo, responder, falha } from '../lib/comum.js';
+import { exigeAdmin, autorizado, lerCorpo, responder, falha } from '../lib/comum.js';
 import { lerConfig, salvarConfig } from '../lib/banco.js';
 
 // GET público (a loja lê WhatsApp, frete e textos do topo); POST só com senha
 export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
+      const cfg = await lerConfig();
+      if (autorizado(req)) return responder(res, 200, { config: cfg });
+      // a loja só vê os cupons marcados para aparecer no site (os outros ficam em segredo)
+      const pub = { ...cfg, cupons: (cfg.cupons || []).filter(x => x.ativo && x.vitrine).map(({ codigo, tipo, valor, minimo, primeira }) => ({ codigo, tipo, valor, minimo, primeira })) };
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10');
-      return responder(res, 200, { config: await lerConfig() }, true);
+      return responder(res, 200, { config: pub }, true);
     }
     if (req.method !== 'POST') return responder(res, 405, { erro: 'Método não aceito.' });
     if (!exigeAdmin(req, res)) return;
@@ -38,6 +42,13 @@ export default async function handler(req, res) {
     const asc = (v, n) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 .-]/g, '').trim().toUpperCase().slice(0, n);
     if ('pixNome' in c) limpo.pixNome = asc(c.pixNome, 25);
     if ('pixCidade' in c) limpo.pixCidade = asc(c.pixCidade, 15);
+    const din = v => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
+    const tx = (v, n) => String(v ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+    if ('pixConfirmacao' in c) limpo.pixConfirmacao = c.pixConfirmacao !== false;
+    if ('fretes' in c) limpo.fretes = (Array.isArray(c.fretes) ? c.fretes : []).slice(0, 80).map(f => ({ nome: tx(f?.nome, 50), valor: din(f?.valor) })).filter(f => f.nome);
+    if ('selos' in c) limpo.selos = (Array.isArray(c.selos) ? c.selos : []).slice(0, 4).map(x => ({ t: tx(x?.t, 34), s: tx(x?.s, 70) })).filter(x => x.t);
+    if ('cupons' in c) limpo.cupons = (Array.isArray(c.cupons) ? c.cupons : []).slice(0, 40).map(x => ({ codigo: String(x?.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20), tipo: x?.tipo === 'R$' ? 'R$' : '%', valor: Math.min(x?.tipo === 'R$' ? 100000 : 90, din(x?.valor)), minimo: din(x?.minimo), primeira: !!x?.primeira, ativo: x?.ativo !== false, vitrine: !!x?.vitrine })).filter(x => x.codigo.length >= 3 && x.valor > 0);
+    if ('kits' in c) limpo.kits = (Array.isArray(c.kits) ? c.kits : []).slice(0, 16).map((x, i) => ({ id: String(x?.id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'kit' + (i + 1), nome: tx(x?.nome, 50), texto: tx(x?.texto, 140), desc: Math.min(50, Math.max(0, Math.round(Number(x?.desc) || 0))), ativo: x?.ativo !== false, itens: (Array.isArray(x?.itens) ? x.itens : []).slice(0, 6).map(y => ({ k: String(y?.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80), ml: Math.round(Number(y?.ml) || 0) })).filter(y => y.k && y.ml) })).filter(x => x.nome && x.itens.length >= 2);
     if ('instagram' in c) limpo.instagram = String(c.instagram || '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
     return responder(res, 200, { config: await salvarConfig(limpo) });
   } catch (e) { return falha(res, e); }
