@@ -195,40 +195,68 @@ async function fotoGO(nome, marca) {
 
 // Sem a caixa na Franqueados Club: a OpenAI procura na internet (site da marca primeiro, depois outras lojas)
 // uma foto da caixa original. A foto serve só de referência para o gerador; ela não é publicada na loja.
-async function fotoWeb(nome, marca) {
-  if (CFG.mock || !process.env.OPENAI_API_KEY) return { achou: false, motivo: 'Sem a OpenAI para buscar na internet.' };
+async function fotoWeb(nome, marca, oque = 'perfume') {
+  if (CFG.mock || !process.env.OPENAI_API_KEY) return { achou: false, motivo: 'Sem a chave da OpenAI para buscar na internet.' };
+  // 1) a IA pesquisa as PÁGINAS onde a caixa aparece (links diretos de imagem que ela inventa costumam não existir)
   const r = await openai().responses.create({
     model: CFG.visao, tools: [{ type: 'web_search' }],
-    input: `Find photos on the web of the ORIGINAL RETAIL BOX (packaging) of the perfume "${marca} ${nome}".
-Prefer the brand's official website, then well-known perfume shops. The photo must show this exact product's box, front visible
-(alone or next to the bottle). Answer ONLY with JSON: {"imagens":[{"url":"direct https link to the image file (jpg/png/webp)","pagina":"page where it was found"}]} with up to 5 items, best first.`,
+    input: `Search the web for pages that show the ORIGINAL RETAIL BOX (packaging) of the ${oque} "${marca} ${nome}".
+Prefer the brand's official website product page, then big retailers (Sephora, Beleza na Web, Época Cosméticos, Amazon, Mercado Livre, etc.).
+Answer ONLY with JSON: {"paginas":[{"pagina":"https URL of the product page you actually found","imagem":"direct https image URL if you saw one, else empty"}]} with up to 6 items, best first.`,
   });
-  const lista = (extrairJSON(r.output_text || '')?.imagens || []).filter(i => seguro(i?.url)).slice(0, 5);
-  if (!lista.length) return { achou: false, motivo: 'Também não achei uma foto da caixa na internet.' };
-  const baixadas = [];
-  for (const i of lista) {
+  const j = extrairJSON(r.output_text || '') || {};
+  const seg = u => (u && seguro(u) ? new URL(String(u)).toString() : '');
+  const L = (j.paginas || j.imagens || []).map(x => ({ pagina: seg(x?.pagina), imagem: seg(x?.imagem || x?.url) })).filter(x => x.pagina || x.imagem).slice(0, 6);
+  if (!L.length) return { achou: false, motivo: 'Não achei nenhuma página com a caixa deste produto na internet.' };
+  // 2) junta candidatos: a imagem indicada e as imagens de destaque de cada página (og:image, JSON-LD, imagens grandes)
+  const H = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'Accept-Language': 'pt-BR,pt;q=0.9' };
+  const cand = [];
+  const poe = (u, pagina) => { const x = seg(u); if (x && !cand.some(c => c.url === x) && !/sprite|logo|icon|banner|placeholder|\.svg|\.gif/i.test(x)) cand.push({ url: x, pagina }); };
+  await Promise.all(L.map(async x => {
+    if (x.imagem) poe(x.imagem, x.pagina || x.imagem);
+    if (!x.pagina) return;
     try {
-      const x = await fetch(i.url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*' }, redirect: 'follow' });
+      const ctl = AbortSignal.timeout(12000);
+      const p = await fetch(x.pagina, { headers: { ...H, Accept: 'text/html' }, redirect: 'follow', signal: ctl });
+      if (!p.ok) return;
+      const h = (await p.text()).slice(0, 800000), base = p.url || x.pagina;
+      const abs = u => { try { return new URL(String(u).replace(/&amp;/g, '&').trim(), base).toString(); } catch { return ''; } };
+      for (const m of h.matchAll(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["'][^>]*content=["']([^"']+)["']/gi)) poe(abs(m[1]), x.pagina);
+      for (const m of h.matchAll(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/gi)) poe(abs(m[1]), x.pagina);
+      for (const m of h.matchAll(/"image"\s*:\s*(\[[^\]]{0,2000}\]|"[^"]+")/g)) { try { [].concat(JSON.parse(m[1])).slice(0, 4).forEach(u => poe(abs(typeof u === 'string' ? u : u?.url), x.pagina)); } catch {} }
+      let n = 0; for (const m of h.matchAll(/<img[^>]+(?:data-zoom-image|data-large|data-src|src)=["']([^"']+\.(?:jpe?g|png|webp)(?:\?[^"']*)?)["']/gi)) { if (n++ > 8) break; poe(abs(m[1]), x.pagina); }
+    } catch { /* página fora do ar ou bloqueada: segue */ }
+  }));
+  if (!cand.length) return { achou: false, motivo: 'Achei páginas com o produto, mas não consegui ler as fotos delas.' };
+  // 3) baixa as primeiras que forem imagem de verdade
+  const baixadas = [];
+  for (const c of cand.slice(0, 16)) {
+    try {
+      const x = await fetch(c.url, { headers: { ...H, Accept: 'image/avif,image/webp,image/*', Referer: c.pagina || c.url }, redirect: 'follow', signal: AbortSignal.timeout(12000) });
       const tipo = (x.headers.get('content-type') || '').split(';')[0];
       if (!x.ok || !/^image\/(jpeg|png|webp)$/.test(tipo)) continue;
       const buf = Buffer.from(await x.arrayBuffer());
-      if (buf.length < 8000 || buf.length > 6e6) continue;
-      baixadas.push({ ...i, tipo, dataUrl: `data:${tipo};base64,${buf.toString('base64')}` });
-      if (baixadas.length >= 4) break;
+      if (buf.length < 8000 || buf.length > 3.5e6) continue;
+      baixadas.push({ ...c, tipo, buf, dataUrl: `data:${tipo};base64,${buf.toString('base64')}` });
+      if (baixadas.length >= 5) break;
     } catch { /* tenta a próxima */ }
   }
-  if (!baixadas.length) return { achou: false, motivo: 'Achei fotos da caixa na internet, mas os sites não deixaram baixar.' };
-  // confere qual foto mostra mesmo a caixa DESTE perfume
+  if (!baixadas.length) return { achou: false, motivo: 'Achei fotos da caixa, mas os sites não deixaram baixar.' };
+  // 4) a IA confere qual foto mostra mesmo a caixa DESTE produto
   let indice = 0;
   try {
-    const content = [{ type: 'input_text', text: `Which photo shows the original retail box of "${marca} ${nome}" most clearly, front visible? It must be this exact product (same name and version). Answer ONLY with JSON: {"indice": number from 0 to ${baixadas.length - 1}, or -1 if none}` },
+    const content = [{ type: 'input_text', text: `Which photo shows the original retail box (packaging) of "${marca} ${nome}" most clearly, front visible? It must be this exact product. Answer ONLY with JSON: {"indice": number from 0 to ${baixadas.length - 1}, or -1 if none shows the box}` },
       ...baixadas.map(b => ({ type: 'input_image', image_url: b.dataUrl }))];
     const v = await openai().responses.create({ model: CFG.visao, input: [{ role: 'user', content }] });
-    const j = extrairJSON(v.output_text || '');
-    if (Number.isInteger(j?.indice)) indice = j.indice;
+    const jj = extrairJSON(v.output_text || '');
+    if (Number.isInteger(jj?.indice)) indice = jj.indice;
   } catch { /* fica com a primeira */ }
-  if (indice < 0 || !baixadas[indice]) return { achou: false, motivo: 'As fotos que achei na internet não eram da caixa certa.' };
-  return { achou: true, fonte: baixadas[indice].pagina || baixadas[indice].url, imagem: baixadas[indice].dataUrl };
+  if (indice < 0 || !baixadas[indice]) return { achou: false, motivo: 'As fotos que achei na internet não mostravam a caixa deste produto.' };
+  // 5) guarda no armazenamento da loja e devolve só o link (resposta pequena; o painel baixa de lá)
+  const b = baixadas[indice];
+  let url = '';
+  try { url = await guardarImagem(`caixas/${semAcento(`${marca} ${nome}`).replace(/ /g, '-').slice(0, 60) || 'caixa'}-${Date.now()}.${b.tipo.split('/')[1].replace('jpeg', 'jpg')}`, b.buf, b.tipo); } catch { /* sem armazenamento: manda a imagem direto */ }
+  return { achou: true, fonte: b.pagina || b.url, url, ...(url ? {} : { imagem: b.dataUrl }) };
 }
 
 // roda as tarefas com no máximo n ao mesmo tempo, guardando a ordem

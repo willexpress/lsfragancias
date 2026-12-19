@@ -211,7 +211,7 @@ ${(n.alertas||[]).length?`<div class="al">${n.alertas.map(a=>`<p>${esc(a)}</p>`)
 <div><label>Notas das imagens (português / inglês)</label><div class="nt">${[0,1,2].map(i=>`<div style="display:grid;gap:6px"><input type="text" id="np${i}" value="${esc(es[i]?.pt)}" placeholder="Laranja" aria-label="Nota ${i+1} em português"><input type="text" id="ne${i}" value="${esc(es[i]?.en)}" placeholder="Orange" aria-label="Nota ${i+1} em inglês"></div>`).join('')}</div></div>
 ${(n.fontes||[]).length?`<p class="sf" style="margin:0">Fontes: ${n.fontes.slice(0,4).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u,location).hostname)}</a>`).join(', ')}</p>`:''}
 <div><button class="bt" id="seg">Está certo, gerar as imagens</button></div>`;
-$('#seg').onclick=()=>{leNotas();$('#seg').hidden=true;gera()}};
+$('#seg').onclick=()=>{leNotas();$('#seg').hidden=true;gera(S.fila)}};
 const mostraInfoM=()=>{const n=S.info,c=Math.round((n.confianca||0)*100);$('#idn').hidden=false;
 $('#idn').innerHTML=`<h2 style="font-size:24px">${esc(n.marca)} ${esc(n.nome)}</h2>
 <dl><dt>Categoria</dt><dd>${esc(n.categoria)||'—'}</dd><dt>Certeza da IA</dt><dd>${c}%</dd><dt>Caixa na foto</dt><dd>${n.foto_mostra_caixa?'sim':'não'}</dd>${(n.cores||[]).length?`<dt>Cores</dt><dd>${n.cores.map(h=>`<span title="${esc(h)}" style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${/^#[0-9a-f]{6}$/i.test(h)?h:'#ccc'};box-shadow:0 0 0 1px #0002;margin-right:4px;vertical-align:-3px"></span>`).join('')}</dd>`:''}</dl>
@@ -220,7 +220,7 @@ ${(n.alertas||[]).length?`<div class="al">${n.alertas.map(a=>`<p>${esc(a)}</p>`)
 <div><label for="tm">Tema do produto (usado nas imagens criativas e no desenho)</label><textarea id="tm" class="tm" placeholder="Coleção Bridgerton: era regencial, flores, pérolas, tons pastel">${esc(n.tema)}</textarea></div>
 ${(n.fontes||[]).length?`<p class="sf" style="margin:0">Fontes: ${n.fontes.slice(0,4).map(u=>{let h=u;try{h=new URL(u,location).hostname}catch{}return`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(h)}</a>`}).join(', ')}</p>`:''}
 <div><button class="bt" id="seg">Está certo, gerar as imagens</button></div>`;
-$('#seg').onclick=()=>{leNotas();$('#seg').hidden=true;gera()}};
+$('#seg').onclick=()=>{leNotas();$('#seg').hidden=true;gera(S.fila)}};
 const leNotas=()=>{if(ehM()){if(!S.info||!$('#tm'))return;const t=$('#tm').value.trim();if(t!==(S.info.tema||'')){S.info.tema=t;S.info.tema_en=t}S.info.cor=$('#cr').value.trim();salva();return}if(!S.info||!$('#np0'))return;const L=['topo','coracao','fundo'];S.info.escolhidas=[0,1,2].map(i=>({pt:$('#np'+i).value.trim(),en:$('#ne'+i).value.trim()||$('#np'+i).value.trim(),camada:L[i]})).filter(n=>n.pt);salva()};
 
 /* galeria */
@@ -230,12 +230,12 @@ const desenha=()=>{$('#res').hidden=false;$('#gl').innerHTML=tipos().map(([t,n])
 ${e?`<p class="st er" style="margin:0">${esc(e)}</p>`:''}${v?`<p class="st ${v.ok?'ok':'er'}" style="margin:0">${v.ok?'Conferida: nenhum problema visto.':'Conferir: '+esc(v.problemas.join(' · '))}</p>`:''}
 <div class="ac">${t!='mobile'?`<button class="bt s p" data-r="${t}" ${rodando?'disabled':''}>${u?'Refazer':'Gerar'}</button>`:''}${(t=='caixa'||t=='caixa_sozinha')&&!u?`<button class="bt s p" data-bcx ${rodando?'disabled':''}>Buscar a caixa na internet</button><button class="bt s p" data-cx>${S.fotoCaixa?'Trocar foto da caixa':'Enviar foto da caixa'}</button>`:''}${u?`<button class="bt s p" data-b="${t}">Baixar</button>`:''}${vs?`<button class="bt s p" data-v="${t}" ${rodando?'disabled':''}>Voltar à anterior</button>`:''}</div></div></article>`}).join('');
 desenhaEsc();if(ehM())desenhaBen();$('#zip').disabled=!Object.keys(S.img).length||rodando;$('#mais').hidden=!(ehM()&&Object.keys(S.img).length);$('#maisC').disabled=$('#maisR').disabled=rodando;montaSalvar()};
-$('#gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-cx')){$('#f2').click();return}if(b.hasAttribute('data-bcx')){(async()=>{if(await puxaCaixa(true)){leNotas();gera(['caixa','caixa_sozinha'].filter(t=>!S.img[t]&&tipos().some(x=>x[0]==t)))}})();return}if(b.dataset.r)refaz(b.dataset.r);if(b.dataset.b)baixa(b.dataset.b);if(b.dataset.v){const t=b.dataset.v;S.img[t]=S.ver[t].pop();S.val[t]=null;if(t=='notas')fazMobile();salva();desenha()}};
+$('#gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-cx')){$('#f2').click();return}if(b.hasAttribute('data-bcx')){b.disabled=true;b.textContent='Buscando a caixa…';(async()=>{if(await puxaCaixa(true)){leNotas();gera(['caixa','caixa_sozinha'].filter(t=>!S.img[t]&&tipos().some(x=>x[0]==t)))}})();return}if(b.dataset.r)refaz(b.dataset.r);if(b.dataset.b)baixa(b.dataset.b);if(b.dataset.v){const t=b.dataset.v;S.img[t]=S.ver[t].pop();S.val[t]=null;if(t=='notas')fazMobile();salva();desenha()}};
 const baixa=t=>{const a=document.createElement('a');a.href=S.img[t];a.download=nomeArq(t);document.body.append(a);a.click();a.remove()};
 $('#zip').onclick=async()=>{const z=new JSZip();for(const[t]of [...tipos(),...BEN])if(S.img[t])z.file(nomeArq(t),S.img[t].split(',')[1],{base64:true});const b=await z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'-imagens.zip';document.body.append(a);a.click();a.remove()};
 
 /* notas para celular: corta a de computador em 3 quadrados e empilha (sem chamar a OpenAI) */
-const fazMobile=()=>new Promise(ok=>{if(!S.img.notas)return ok();const i=new Image;i.onload=()=>{const q=Math.round(i.width/3),h=i.height,c=document.createElement('canvas');c.width=q;c.height=h*3;const x=c.getContext('2d');for(let k=0;k<3;k++)x.drawImage(i,k*q,0,q,h,0,k*h,q,h);S.img.mobile=c.toDataURL('image/webp',.92);ok()};i.src=S.img.notas});
+const fazMobile=()=>new Promise(ok=>{if(!S.img.notas)return ok();const i=new Image;i.onload=()=>{const q=Math.round(i.width/3),h=i.height,c=document.createElement('canvas');c.width=q;c.height=h*3;const x=c.getContext('2d');for(let k=0;k<3;k++)x.drawImage(i,k*q,0,q,h,0,k*h,q,h);S.img.mobile=c.toDataURL('image/webp',.85);ok()};i.src=S.img.notas});
 
 /* gera uma imagem; uma falha não apaga as outras */
 const umaImagem=async t=>{passo(t,'vai');delete S.erro[t];desenha();
@@ -246,7 +246,7 @@ catch(e){S.erro[t]=e.message;passo(t,e.status==422?'pula':'er');if(t=='notas')pa
 await salva();desenha()};
 const pendentes=()=>ehM()?tiposM().map(x=>x[0]).filter(t=>!S.img[t]):['original','caixa','caixa_sozinha','aquarela','notas','sensory_campaign'].filter(t=>!S.img[t]);
 
-const gera=async(lista)=>{if(rodando)return;rodando=true;$('#gerar').disabled=true;$('#cont').hidden=true;$('#msg').textContent='';desenha();
+const gera=async(lista)=>{if(rodando)return;if(lista)S.fila=lista;rodando=true;$('#gerar').disabled=true;$('#cont').hidden=true;$('#msg').textContent='';desenha();
 try{
 if(!S.info){passo('id','vai');try{S.info=(await api('identificar',{foto:S.foto,marca:$('#marca').value,nome:$('#nome').value,modo:ehM()?'maq':undefined})).info;S.cham++;passo('id','ok');await salva();mostraInfo()}catch(e){passo('id','er');$('#msg').textContent=e.message;return}
 const fraco=ehM()?(S.info.confianca||0)<.7:((S.info.confianca||0)<.7||(S.info.escolhidas||[]).length<3);if($('#rev').checked||fraco){$('#msg').textContent=fraco?(ehM()?'Confira o produto e o tema abaixo antes de continuar.':'Confira o perfume e as notas abaixo antes de continuar.'):'Confira e toque em "Está certo, gerar as imagens".';return}}
@@ -265,8 +265,8 @@ $('#cont').onclick=()=>{const f=marcadas().filter(t=>!S.img[t]);gera(f.length?f:
 const puxaCaixa=async(forcar)=>{if(S.fotoCaixa&&!forcar)return true;if(S.info?.foto_mostra_caixa&&!forcar)return true;
 const nome=S.info?.nome||$('#nome').value,marca=S.info?.marca||$('#marca').value;if(!nome)return false;
 $('#msg').textContent=ehM()?'Procurando a foto da caixa na internet…':'Procurando a foto da caixa (Franqueados Club e, se não tiver lá, internet)…';
-try{const r=await api('go',{acao:'caixa',nome,marca,tipo:ehM()?'maquiagem':undefined});if(r.achou){S.fotoCaixa=r.imagem;mostraFoto('#dz2',S.fotoCaixa);await salva();let o='';try{o=new URL(r.fonte).hostname.replace(/^www\./,'')}catch{}$('#msg').textContent='Foto da caixa encontrada'+(o?' em '+o:'')+'.';return true}$('#msg').textContent=r.motivo+' Envie uma foto da caixa no quadro "Foto da caixa".';return false}
-catch(e){$('#msg').textContent='Não consegui buscar a caixa: '+e.message;return false}};
+try{const r=await api('go',{acao:'caixa',nome,marca,tipo:ehM()?'maquiagem':undefined});if(r.achou){S.fotoCaixa=r.imagem||await urlParaFoto(r.url);delete S.erro.caixa;mostraFoto('#dz2',S.fotoCaixa);await salva();let o='';try{o=new URL(r.fonte).hostname.replace(/^www\./,'')}catch{}$('#msg').textContent='Foto da caixa encontrada'+(o?' em '+o:'')+'.';return true}$('#msg').textContent=r.motivo+' Envie uma foto da caixa no quadro "Foto da caixa".';S.erro.caixa=r.motivo+' Use "Enviar foto da caixa".';desenha();return false}
+catch(e){$('#msg').textContent='Não consegui buscar a caixa: '+e.message;S.erro.caixa='Não consegui buscar a caixa: '+e.message;desenha();return false}};
 
 /* ===== lista de perfumes da loja, com o que falta ===== */
 const CAMPO={original:'fr',caixa:'cf',caixa_sozinha:'cxi',aquarela:'desenho',notas:'ocd',mobile:'ocm',sensory_campaign:'camp'};
@@ -383,7 +383,7 @@ else if(t=='benefits_editorial'){
   const lw=Math.max(...L.map(l=>x.measureText(l).width)),sx=esqd?X+Math.min(lw,W*.3)*.6:X-Math.min(lw,W*.3)*.6,sy=y+L.length*56*s+6*s,ex=W*(esqd?.4:.6),ey=sy+H*.04;
   x.beginPath();x.moveTo(sx,sy);x.quadraticCurveTo(esqd?sx+20*s:sx-20*s,ey+30*s,ex,ey);x.strokeStyle=cor;x.lineWidth=2.6*s;x.lineCap='round';x.stroke();
   const ang=Math.atan2(ey-(ey+30*s),ex-(esqd?sx+20*s:sx-20*s));[.5,-.5].forEach(d=>{x.beginPath();x.moveTo(ex,ey);x.lineTo(ex-18*s*Math.cos(ang+d),ey-18*s*Math.sin(ang+d));x.stroke()})})}
-S.img[t]=c.toDataURL('image/webp',.92)};
+S.img[t]=c.toDataURL('image/webp',.85)};
 
 /* gera um modelo de benefício */
 const umBen=async t=>{passo(t,'vai');delete S.erro[t];desenhaBen();

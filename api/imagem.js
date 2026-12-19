@@ -24,7 +24,7 @@ export default async function handler(req, res) {
     }
 
     const prompt = preencher(PROMPTS[tipo], info);
-    const comum = { model: CFG.imagem, prompt, size: tamanho, quality: CFG.qualidade, output_format: 'webp', output_compression: 92, n: 1 };
+    const comum = { model: CFG.imagem, prompt, size: tamanho, quality: CFG.qualidade, output_format: 'webp', output_compression: 82, n: 1 };
     let r;
     if (tipo === 'notas') {
       r = await openai().images.generate(comum);
