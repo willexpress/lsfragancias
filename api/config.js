@@ -8,7 +8,8 @@ export default async function handler(req, res) {
       const cfg = await lerConfig();
       if (autorizado(req)) return responder(res, 200, { config: cfg });
       // a loja só vê os cupons marcados para aparecer no site (os outros ficam em segredo)
-      const pub = { ...cfg, cupons: (cfg.cupons || []).filter(x => x.ativo && x.vitrine).map(({ codigo, tipo, valor, minimo, primeira }) => ({ codigo, tipo, valor, minimo, primeira })) };
+      const rc = String(cfg.recupera?.cupom || '').toUpperCase();
+      const pub = { ...cfg, cupons: (cfg.cupons || []).filter(x => x.ativo && (x.vitrine || (cfg.recupera?.ativo !== false && rc && x.codigo === rc))).map(({ codigo, tipo, valor, minimo, primeira, vitrine }) => ({ codigo, tipo, valor, minimo, primeira, vitrine: !!vitrine })) };
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10');
       return responder(res, 200, { config: pub }, true);
     }
@@ -48,6 +49,10 @@ export default async function handler(req, res) {
     if ('fretes' in c) limpo.fretes = (Array.isArray(c.fretes) ? c.fretes : []).slice(0, 80).map(f => ({ nome: tx(f?.nome, 50), valor: din(f?.valor) })).filter(f => f.nome);
     if ('selos' in c) limpo.selos = (Array.isArray(c.selos) ? c.selos : []).slice(0, 4).map(x => ({ t: tx(x?.t, 34), s: tx(x?.s, 70) })).filter(x => x.t);
     if ('cupons' in c) limpo.cupons = (Array.isArray(c.cupons) ? c.cupons : []).slice(0, 40).map(x => ({ codigo: String(x?.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20), tipo: x?.tipo === 'R$' ? 'R$' : '%', valor: Math.min(x?.tipo === 'R$' ? 100000 : 90, din(x?.valor)), minimo: din(x?.minimo), primeira: !!x?.primeira, ativo: x?.ativo !== false, vitrine: !!x?.vitrine })).filter(x => x.codigo.length >= 3 && x.valor > 0);
+    // upsell no carrinho e order bumps no checkout
+    if ('upsell' in c) { const u = c.upsell || {}; limpo.upsell = { ativo: u.ativo !== false, titulo: tx(u.titulo, 50) || 'Você também pode gostar', itens: (Array.isArray(u.itens) ? u.itens : []).slice(0, 12).map(y => ({ k: String(y?.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80), ml: Math.round(Number(y?.ml) || 0) })).filter(y => y.k && y.ml) }; }
+    if ('recupera' in c) { const r = c.recupera || {}; limpo.recupera = { ativo: r.ativo !== false, saida: r.saida !== false, parado: r.parado !== false, segundos: Math.min(300, Math.max(10, Math.round(Number(r.segundos) || 30))), titulo: tx(r.titulo, 60), texto: tx(r.texto, 160), cupom: String(r.cupom || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20) }; }
+    if ('bumps' in c) limpo.bumps = (Array.isArray(c.bumps) ? c.bumps : []).slice(0, 3).map((x, i) => ({ id: String(x?.id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'bump' + (i + 1), k: String(x?.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80), ml: Math.round(Number(x?.ml) || 0), preco: Math.max(0, Math.round((Number(x?.preco) || 0) * 100) / 100), titulo: tx(x?.titulo, 60), texto: tx(x?.texto, 140), ativo: x?.ativo !== false })).filter(x => x.k && x.ml && x.preco > 0);
     if ('kits' in c) limpo.kits = (Array.isArray(c.kits) ? c.kits : []).slice(0, 16).map((x, i) => ({ id: String(x?.id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'kit' + (i + 1), nome: tx(x?.nome, 50), texto: tx(x?.texto, 140), desc: Math.min(50, Math.max(0, Math.round(Number(x?.desc) || 0))), ativo: x?.ativo !== false, itens: (Array.isArray(x?.itens) ? x.itens : []).slice(0, 6).map(y => ({ k: String(y?.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80), ml: Math.round(Number(y?.ml) || 0) })).filter(y => y.k && y.ml) })).filter(x => x.nome && x.itens.length >= 2);
     if ('instagram' in c) limpo.instagram = String(c.instagram || '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
     return responder(res, 200, { config: await salvarConfig(limpo) });

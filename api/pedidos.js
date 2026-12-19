@@ -27,7 +27,7 @@ function podeConsultar(req) {
   return true;
 }
 // o que o cliente vê do próprio pedido (sem anotação interna)
-const publico = p => ({ codigo: p.codigo, status: p.status, criado: p.criado, total: p.total, itens: (p.itens || []).map(i => ({ m: i.m, n: i.n, k: i.k, ml: i.ml, preco: i.preco, sacola: i.sacola, cor: i.cor, decant: !!i.decant })), frete: p.resumo?.frete || 'a combinar', pagamento: p.resumo?.pagamento || '', sacolasPagas: p.resumo?.sacolasPagas || 0, precoSacola: p.resumo?.precoSacola || 0, entrega: p.cliente?.receber === 'retirada' ? 'Retirada na loja' : [p.cliente?.endereco, p.cliente?.complemento, p.cliente?.bairro, p.cliente?.cidade, p.cliente?.uf].filter(Boolean).join(', ') });
+const publico = p => ({ codigo: p.codigo, status: p.status, criado: p.criado, total: p.total, itens: (p.itens || []).map(i => ({ m: i.m, n: i.n, k: i.k, ml: i.ml, preco: i.preco, sacola: i.sacola, cor: i.cor, decant: !!i.decant, bump: !!i.bump })), frete: p.resumo?.frete || 'a combinar', pagamento: p.resumo?.pagamento || '', sacolasPagas: p.resumo?.sacolasPagas || 0, precoSacola: p.resumo?.precoSacola || 0, entrega: p.cliente?.receber === 'retirada' ? 'Retirada na loja' : [p.cliente?.endereco, p.cliente?.complemento, p.cliente?.bairro, p.cliente?.cidade, p.cliente?.uf].filter(Boolean).join(', ') });
 // limite por IP para as ações públicas (avaliar, avise-me, cesta, cupom)
 const usos = new Map();
 function pode(req, tipo, max) {
@@ -179,6 +179,13 @@ export default async function handler(req, res) {
       }
       const p = P[String(it.k)], ml = Number(it.ml), i = p ? p.mls.indexOf(ml) : -1;
       if (!p || i < 0) { faltam.push(String(it.k)); continue; }
+      if (it.bump) {
+        // order bump: só vale a oferta ativa do painel, para o mesmo produto e tamanho; nunca mais caro que o preço normal
+        const bp = (Array.isArray(cfg.bumps) ? cfg.bumps : []).find(b => b.ativo !== false && b.id === String(it.bump));
+        if (!bp || bp.k !== p.k || Number(bp.ml) !== ml || p.esg === 1 || (Array.isArray(p.esg) && p.esg.includes(ml))) { faltam.push(`${p.n} (oferta)`); continue; }
+        itens.push({ k: p.k, m: p.m, n: p.n, ml, preco: Math.min(Number(bp.preco) || p.p[i], p.p[i]), sacola: null, cor: null, bump: bp.id });
+        continue;
+      }
       if (p.esg === 1 || (Array.isArray(p.esg) && p.esg.includes(ml))) { faltam.push(`${p.n} ${ml} ml`); continue; }
       itens.push({ k: p.k, m: p.m, n: p.n, ml, preco: p.p[i], sacola: Number.isInteger(it.sacola) ? it.sacola : null, cor: txt(it.cor, 20) || null, ...(it.kit ? { kit: String(it.kit).replace(/[^a-z0-9-]/g, '').slice(0, 30) } : {}) });
     }
@@ -186,7 +193,7 @@ export default async function handler(req, res) {
     const perfumes = Math.round(itens.reduce((s, x) => s + x.preco, 0) * 100) / 100;
     // sacola: grátis com 3 perfumes; sacola incompleta só entra se o cliente pediu (cor marcada), pelo preço do painel
     const grupos = {};
-    itens.filter(x => !x.decant).forEach(x => { const g = x.sacola ?? -1; (grupos[g] = grupos[g] || []).push(x); });
+    itens.filter(x => !x.decant && !x.bump).forEach(x => { const g = x.sacola ?? -1; (grupos[g] = grupos[g] || []).push(x); });
     const precoSacola = Number(cfg.sacolaPreco ?? 12) || 0;
     const sacolasPagas = Object.values(grupos).filter(g => g.length < 3 && g.some(x => x.cor)).length;
     const dk = descontoKits(cfg, itens);

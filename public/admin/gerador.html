@@ -70,20 +70,22 @@ main{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 80px;display:grid
 .alv{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fbf3ee;border-radius:12px;padding:10px 14px;font-size:15px}
 </style>
 <section class="cd lc" id="lista"><h2 style="font-size:24px">Perfumes da loja</h2>
-<p class="sf" style="margin:0">Clique num perfume para gerar as imagens dele com a foto que já está no cadastro. Ou arraste uma foto nova logo abaixo.</p>
+<p class="sf" style="margin:0">Clique num produto para gerar as imagens dele com a foto que já está no cadastro. Ou arraste uma foto nova logo abaixo.</p>
 <div class="fi"><input type="search" id="bq" placeholder="Buscar perfume" aria-label="Buscar perfume"><button class="ch" data-lf="falta" aria-pressed="true">Faltam imagens</button><button class="ch" data-lf="ok" aria-pressed="false">Completos</button><button class="ch" data-lf="todos" aria-pressed="false">Todos</button></div>
 <div class="lg" id="lg"><p class="sf">Carregando…</p></div></section>
 
 <section class="cd">
 <div class="alv" id="alvo" hidden></div>
+<div class="md" role="group" aria-label="Tipo de produto" hidden style="display:none"><span>Tipo de produto</span><button class="ch" data-md="maq" aria-pressed="true">Maquiagem</button><button class="ch" data-md="perf" aria-pressed="false">Perfume</button><small class="sf" id="mdTx">Maquiagem: foto principal, com a caixa, desenho, criativas com o tema do produto e recortadas.</small></div>
 <div class="up">
-<div><label>1. Foto do perfume</label><div class="dz" id="dz1"><input type="file" id="f1" accept="image/*" aria-label="Escolher a foto do perfume"><div class="sf">Arraste a foto aqui<br>ou toque para escolher</div></div></div>
+<div><label id="l1">1. Foto do perfume</label><div class="dz" id="dz1"><input type="file" id="f1" accept="image/*" aria-label="Escolher a foto do produto"><div class="sf">Arraste a foto aqui<br>ou toque para escolher</div></div></div>
 <div style="display:grid;gap:14px">
 <p class="sf" style="margin:0">Só a foto já basta. Se você souber marca e nome, ajuda a IA a acertar a versão.</p>
 <div class="g2"><div><label for="marca">Marca (opcional)</label><input type="text" id="marca" placeholder="Creed"></div><div><label for="nome">Nome (opcional)</label><input type="text" id="nome" placeholder="Wild Vetiver"></div></div>
-<div class="mini"><div class="dz" id="dz2"><input type="file" id="f2" accept="image/*" aria-label="Escolher a foto da caixa"><div>Foto da caixa</div></div><p class="sf" style="margin:0">Opcional. Se a foto principal não mostrar a caixa, o gerador busca sozinho a foto dela, primeiro na Franqueados Club e depois na internet. Use este campo se quiser mandar outra foto da caixa. Sem nenhuma foto da caixa, as imagens com caixa não são geradas: o sistema não inventa embalagem.</p></div>
-<label class="ck" id="soL" hidden><input type="checkbox" id="so" checked>Gerar só as imagens que faltam neste perfume</label>
-<label class="ck"><input type="checkbox" id="rev">Parar para eu conferir o perfume e as notas antes de gerar as imagens</label>
+<div class="mini"><div class="dz" id="dz2"><input type="file" id="f2" accept="image/*" aria-label="Escolher a foto da caixa"><div>Foto da caixa</div></div><p class="sf" style="margin:0">Opcional. Se a foto principal não mostrar a caixa, o gerador busca sozinho a foto dela na internet (nos perfumes, primeiro na Franqueados Club). Use este campo se quiser mandar outra foto da caixa. Sem nenhuma foto da caixa, as imagens com caixa não são geradas: o sistema não inventa embalagem.</p></div>
+<div id="esc"><label>2. Quais imagens gerar</label><div class="es" id="esL"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="bt s p" data-es="todas">Marcar todas</button><button class="bt s p" data-es="faltam" id="esF" hidden>Só as que faltam</button><button class="bt s p" data-es="nenhuma">Desmarcar todas</button></div></div>
+<label class="ck" id="soL" hidden style="display:none!important"><input type="checkbox" id="so">Gerar só as imagens que faltam neste produto</label>
+<label class="ck"><input type="checkbox" id="rev"><span id="revTx">Parar para eu conferir o produto e o tema antes de gerar as imagens</span></label>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt" id="gerar" disabled>Gerar todas as imagens</button><button class="bt s" id="cont" hidden>Continuar de onde parou</button></div>
 <p id="msg" role="status" class="sf" style="margin:0"></p>
 </div></div>
@@ -96,6 +98,34 @@ main{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 80px;display:grid
 .pr li.ok i{background:var(--ok);border-color:var(--ok)}.pr li.er{color:var(--er)}.pr li.er i{background:var(--er);border-color:var(--er)}
 @keyframes gi{to{transform:rotate(1turn)}}
 </style>
+<style>
+@font-face{font-family:Fig;font-weight:300;src:url(/admin/fontes/figtree-latin-300-normal.woff2) format("woff2")}
+@font-face{font-family:Fig;font-weight:400;src:url(/admin/fontes/figtree-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Fig;font-weight:600;src:url(/admin/fontes/figtree-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Fig;font-weight:700;src:url(/admin/fontes/figtree-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Cav;font-weight:600;src:url(/admin/fontes/caveat-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Cav;font-weight:700;src:url(/admin/fontes/caveat-latin-700-normal.woff2) format("woff2")}
+.es{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.esc{display:inline-flex;gap:8px;align-items:center;background:#fff;border-radius:20px;padding:7px 14px;box-shadow:inset 0 0 0 1px var(--ln);font-weight:600;font-size:14px;cursor:pointer}
+.esc input{width:18px;height:18px;accent-color:var(--vi2);margin:0}.esc:has(input:checked){box-shadow:inset 0 0 0 2px var(--vi2);background:#fbf3ee}.esc small{color:var(--ok);font-weight:600}
+.bms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media(max-width:900px){.bms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bm{display:grid;gap:6px;background:#fff;border-radius:14px;padding:10px;box-shadow:inset 0 0 0 1px var(--ln);cursor:pointer;position:relative}
+.bm.on{box-shadow:inset 0 0 0 2px var(--vi2);background:#fbf3ee}.bm input{position:absolute;top:14px;right:14px;width:20px;height:20px;accent-color:var(--vi2)}
+.bmi svg{width:100%;height:auto;display:block;border-radius:10px}.bm b{font-size:15px}.bm small{color:var(--sf);font-size:13px;line-height:1.35}
+.bctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.bctl select{min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:0 12px;font:inherit;background:#fff}
+.bgl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}@media(max-width:1100px){.bgl{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.bgl{grid-template-columns:1fr}}
+.bc .vw img{cursor:zoom-in}.bc .apr{font-size:14px}.bed{display:grid;gap:8px;border-top:1px solid var(--ln);padding-top:10px}.bed input,.bed select{min-height:40px;border:1px solid var(--ln);border-radius:8px;padding:0 10px;font:inherit;background:#fff}
+.bli{display:grid;grid-template-columns:minmax(0,1fr) 100px 40px;gap:6px}
+#zoom{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}#zoom::backdrop{background:rgba(20,6,10,.8)}#zoom img{max-width:94vw;max-height:94vh;display:block;border-radius:10px;cursor:zoom-out}
+</style>
+<section class="cd" id="benSec" style="display:grid;gap:14px" hidden><h2 style="font-size:24px">Imagens de benefícios</h2>
+<p class="sf" style="margin:0">Marque um ou mais modelos. A IA faz só a fotografia; os textos, ícones e setas são colocados depois por aqui, com a ortografia certa, e você pode editar sem gerar de novo. Os benefícios vêm da pesquisa no site da marca: nada é inventado.</p>
+<div class="bms" id="bms"></div>
+<div class="bctl"><button class="bt s p" id="bTodos">Selecionar todos</button><button class="bt s p" id="bAuto">Escolher o mais indicado</button><label style="display:flex;gap:8px;align-items:center;font-weight:600">Formato <select id="bFmt"><option value="quadrado">Quadrado 1536 × 1536</option><option value="4x5">Vertical 4:5 · 1200 × 1500</option><option value="9x16">Vertical 9:16 · 1080 × 1920</option></select></label><button class="bt" id="bGera" disabled>Gerar os selecionados (0)</button></div>
+<p class="sf" id="bMsg" role="status" style="margin:0"></p>
+<div id="bres" hidden style="display:grid;gap:12px"><div class="bgl" id="bgl"></div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="bt" id="bPub" disabled>Publicar as aprovadas no produto</button><span class="sf">Nada é publicado sozinho: só vão para a galeria do produto as que você marcar como aprovadas.</span></div></div>
+</section>
+<dialog id="zoom" aria-label="Imagem ampliada"><img id="zImg" alt="Imagem ampliada"></dialog>
 <section class="cd" id="prog" hidden><h2 style="font-size:24px;margin-bottom:12px">Andamento</h2><ul class="pr" id="pr"></ul><p class="sf" id="cham" style="margin:12px 0 0"></p></section>
 
 <style>
@@ -114,14 +144,15 @@ main{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 80px;display:grid
 .im .st{font-size:13px}.im .st.ok{color:var(--ok)}.im .st.er{color:var(--er)}
 .im .ac{display:flex;gap:8px;flex-wrap:wrap}
 </style>
-<section id="res" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><h2 style="font-size:28px">Imagens</h2><button class="bt" id="zip" disabled>Baixar todas (.zip)</button></div><div class="gl" id="gl"></div>
+<section id="res" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px"><h2 style="font-size:28px">Imagens</h2><button class="bt" id="zip" disabled>Baixar todas (.zip)</button></div><div class="gl" id="gl"></div><div class="mais" id="mais" hidden><button class="bt s" id="maisC">+ Outra imagem criativa</button><button class="bt s" id="maisR">+ Outra recortada (outro ângulo)</button></div>
 </section>
-<style>.sv{display:grid;gap:14px}.sv select{width:100%;min-height:46px;border:1px solid var(--ln);border-radius:10px;padding:0 12px;font:inherit;background:#fff}.sv .op{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}</style>
+<style>.md{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.md>span{font-weight:600}.md small{flex-basis:100%}.md .ch{min-height:38px;padding:0 16px;border-radius:19px;background:#fff;box-shadow:inset 0 0 0 1px var(--ln);font-weight:600}.md .ch[aria-pressed=true]{background:var(--vi2);color:#fff;box-shadow:none}.mais{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.tm{width:100%;min-height:70px;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font:inherit}
+.sv{display:grid;gap:14px}.sv select{width:100%;min-height:46px;border:1px solid var(--ln);border-radius:10px;padding:0 12px;font:inherit;background:#fff}.sv .op{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}</style>
 <section class="cd sv" id="salvar" hidden><h2 style="font-size:26px">Salvar no produto da loja</h2>
 <p class="sf" style="margin:0">As imagens marcadas vão direto para o produto escolhido. As outras fotos dele continuam iguais.</p>
 <div><label for="sp">Produto</label><select id="sp"></select></div>
 <div><label>Imagens</label><div class="op" id="sm"></div></div>
-<label class="ck"><input type="checkbox" id="tf" checked>Tirar o fundo branco da foto principal e da caixa sozinha (para aparecerem recortadas nos cards e na sacola)</label>
+<label class="ck" id="tfL"><input type="checkbox" id="tf" checked>Tirar o fundo branco da foto principal e da caixa sozinha (para aparecerem recortadas nos cards e na sacola)</label><p class="sf" id="tfM" style="margin:0" hidden>As recortadas são salvas sem fundo (vão na cesta e nos banners) e substituem as recortadas atuais. As criativas a partir da 2ª vão para a galeria do produto.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="bt" id="sb">Salvar no produto</button><p class="sf" id="msgS" role="status" style="margin:0"></p></div></section>
 
 </div>
@@ -132,7 +163,17 @@ main{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 80px;display:grid
 {
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const TIPOS=[['original','Perfume original'],['caixa','Perfume com a caixa'],['caixa_sozinha','Caixa sozinha (para a sacola)'],['aquarela','Aquarela'],['notas','Notas para computador'],['mobile','Notas para celular'],['sensory_campaign','Campanha sensorial']];
-let S={foto:'',fotoCaixa:'',info:null,img:{},ver:{},val:{},erro:{},cham:0},senha='',rodando=false;
+let S={foto:'',fotoCaixa:'',info:null,img:{},ver:{},val:{},erro:{},cham:0,modo:'perf',nCri:1,nRec:1,raw:{},ovl:{},fmt:{},apr:{},bv:{}},senha='',rodando=false;
+/* ===== maquiagem: sem notas. Foto principal, com a caixa, desenho, criativas (tema do produto) e recortadas ===== */
+const PERFG=['grife','arabe','nacional'],ANG=['de frente','em ângulo','aberta','de lado'];
+const ehM=()=>false,ehMP=p=>false;/* LS Fragâncias: só perfumes */
+const base=t=>t.replace(/\d+$/,''),idx=t=>+((t.match(/\d+$/)||[0])[0]);
+const tiposM=()=>[['original','Foto principal'],['caixa','Com a caixa'],['desenho','Desenho no papel'],...Array.from({length:S.nCri||1},(_,i)=>['criativa'+i,'Criativa '+(i+1)]),...Array.from({length:S.nRec||1},(_,i)=>['recorte'+i,`Recortada ${i+1} (${ANG[i%4]})`])];
+const tipos=()=>ehM()?tiposM():TIPOS;
+const aplicaModo=()=>{const m=ehM();if($('#benSec'))$('#benSec').hidden=!m;document.querySelectorAll('[data-md]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.md=='maq')==m));
+$('#mdTx').textContent=m?'Maquiagem: foto principal, com a caixa, desenho, criativas com o tema do produto e recortadas.':'Perfume: original, com a caixa, caixa sozinha, aquarela, notas e campanha sensorial.';
+$('#revTx').textContent=m?'Parar para eu conferir o produto e o tema antes de gerar as imagens':'Parar para eu conferir o perfume e as notas antes de gerar as imagens';
+$('#tfL').hidden=m;$('#tfM').hidden=!m;$('#mais').hidden=!(m&&S.foto&&Object.keys(S.img).length)};
 
 /* guarda o trabalho no navegador para continuar se a página fechar */
 const db=new Promise(r=>{const q=indexedDB.open('ls-gerador',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
@@ -144,7 +185,7 @@ const api=async(rota,corpo)=>{const r=await fetch('/api/'+rota,{method:'POST',he
 /* entrar */
 try{senha=sessionStorage.lsSenha||''}catch{}
 const entra=async()=>{senha=($('#senha').value||senha).trim();$('#msgE').textContent='';try{await api('imagem',{tipo:'x',foto:'x'})}catch(e){if(e.status==401||e.status==503){$('#msgE').textContent=e.message;try{sessionStorage.removeItem('lsSenha')}catch{}return}}
-try{sessionStorage.lsSenha=senha}catch{}$('#entrar').hidden=true;$('#app').hidden=false;$('#sair').hidden=false;const v=await carrega();if(v&&v.foto){S=v;mostraFoto('#dz1',S.foto);if(S.fotoCaixa)mostraFoto('#dz2',S.fotoCaixa);if(S.info){mostraInfo();}desenha();$('#cont').hidden=!pendentes().length;$('#gerar').disabled=false}await montaLista();mostraAlvo()};
+try{sessionStorage.lsSenha=senha}catch{}$('#entrar').hidden=true;$('#app').hidden=false;$('#sair').hidden=false;const v=await carrega();if(v&&!v.modo)v.modo='perf';if(v)for(const q of ['raw','ovl','fmt','apr','bv'])v[q]||={};aplicaModo();if(v&&v.foto){S=v;aplicaModo();mostraFoto('#dz1',S.foto);if(S.fotoCaixa)mostraFoto('#dz2',S.fotoCaixa);if(S.info){mostraInfo();}desenha();$('#cont').hidden=!pendentes().length;$('#gerar').disabled=false}await montaLista();mostraAlvo()};
 $('#ok').onclick=entra;$('#senha').onkeydown=e=>{if(e.key=='Enter')entra()};
 $('#sair').onclick=()=>{try{sessionStorage.removeItem('lsSenha')}catch{}location.reload()};
 if(senha)entra();
@@ -152,17 +193,18 @@ if(senha)entra();
 /* fotos: reduz no navegador para caber no limite do servidor */
 const reduz=f=>new Promise((ok,er)=>{const u=URL.createObjectURL(f),i=new Image;i.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.9))};i.onerror=()=>er(new Error('Não consegui abrir essa imagem.'));i.src=u});
 const mostraFoto=(dz,url)=>{const d=$(dz);d.querySelector('img')?.remove();const i=new Image;i.src=url;i.alt='Prévia';d.prepend(i)};
-const liga=(dz,inp,campo)=>{const d=$(dz),f=$(inp);const usa=async a=>{if(!a)return;try{S[campo]=await reduz(a);mostraFoto(dz,S[campo]);if(campo=='foto'){S.info=null;S.img={};S.ver={};S.val={};S.erro={};S.cham=0;$('#idn').hidden=true;$('#res').hidden=true;$('#prog').hidden=true;$('#cont').hidden=true}$('#gerar').disabled=!S.foto;salva();if(campo=='fotoCaixa'&&S.info&&!rodando){const fx=['caixa','caixa_sozinha'].filter(t=>!S.img[t]);if(fx.length){leNotas();gera(fx)}}}catch(e){$('#msg').textContent=e.message}};
+const liga=(dz,inp,campo)=>{const d=$(dz),f=$(inp);const usa=async a=>{if(!a)return;try{S[campo]=await reduz(a);mostraFoto(dz,S[campo]);if(campo=='foto'){S.info=null;S.img={};S.ver={};S.val={};S.erro={};S.cham=0;$('#idn').hidden=true;$('#res').hidden=true;$('#prog').hidden=true;$('#cont').hidden=true}$('#gerar').disabled=!S.foto;salva();if(campo=='fotoCaixa'&&S.info&&!rodando){const fx=['caixa','caixa_sozinha'].filter(t=>!S.img[t]&&tipos().some(x=>x[0]==t));if(fx.length){leNotas();gera(fx)}}}catch(e){$('#msg').textContent=e.message}};
 f.onchange=()=>usa(f.files[0]);d.ondragover=e=>{e.preventDefault();d.classList.add('on')};d.ondragleave=()=>d.classList.remove('on');d.ondrop=e=>{e.preventDefault();d.classList.remove('on');usa(e.dataTransfer.files[0])}};
 liga('#dz1','#f1','foto');liga('#dz2','#f2','fotoCaixa');
 
 /* andamento */
+const passos=()=>ehM()?[['id','Identificando o produto e o tema'],...tiposM().filter(([t])=>est[t]).map(([t,n])=>[t,`Gerando: ${n.toLowerCase()}`]),...BEN.filter(([t])=>est[t]).map(([t,n])=>[t,`Gerando benefícios: ${n.toLowerCase()}`]),['val','Conferindo a qualidade']]:PASSOS.filter(([q])=>q=='id'||q=='val'||est[q]||(q=='mobile'&&est.notas));
 const PASSOS=[['id','Identificando o perfume e pesquisando as notas oficiais'],['original','Gerando imagem 1 de 7: perfume original'],['caixa','Gerando imagem 2 de 7: perfume com a caixa'],['caixa_sozinha','Gerando imagem 3 de 7: caixa sozinha'],['aquarela','Gerando imagem 4 de 7: aquarela'],['notas','Gerando imagem 5 de 7: notas para computador'],['mobile','Preparando imagem 6 de 7: notas para celular'],['sensory_campaign','Gerando imagem 7 de 7: campanha sensorial'],['val','Conferindo a qualidade']];
 let est={};
-const passo=(k,s)=>{est[k]=s;$('#prog').hidden=false;$('#pr').innerHTML=PASSOS.map(([q,t])=>`<li class="${est[q]||''}"><i aria-hidden="true"></i>${t}${est[q]=='ok'?' · pronto':est[q]=='er'?' · falhou':est[q]=='pula'?' · não gerada':''}</li>`).join('');$('#cham').textContent=`Chamadas à OpenAI neste perfume: ${S.cham}`};
+const passo=(k,s)=>{est[k]=s;$('#prog').hidden=false;$('#pr').innerHTML=passos().map(([q,t])=>`<li class="${est[q]||''}"><i aria-hidden="true"></i>${t}${est[q]=='ok'?' · pronto':est[q]=='er'?' · falhou':est[q]=='pula'?' · não gerada':''}</li>`).join('');$('#cham').textContent=`Chamadas à OpenAI neste ${ehM()?'produto':'perfume'}: ${S.cham}`};
 
 /* identificação: mostra e deixa corrigir */
-const mostraInfo=()=>{const n=S.info,c=Math.round((n.confianca||0)*100),es=n.escolhidas||[];const L=['topo','coracao','fundo'],LN={topo:'Topo',coracao:'Coração',fundo:'Fundo'};
+const mostraInfo=()=>{if(ehM())return mostraInfoM();const n=S.info,c=Math.round((n.confianca||0)*100),es=n.escolhidas||[];const L=['topo','coracao','fundo'],LN={topo:'Topo',coracao:'Coração',fundo:'Fundo'};
 $('#idn').hidden=false;$('#idn').innerHTML=`<h2 style="font-size:24px">${esc(n.marca)} ${esc(n.nome)} ${esc(n.versao)}</h2>
 <dl><dt>Concentração</dt><dd>${esc(n.concentracao)||'—'}</dd><dt>Volume</dt><dd>${n.volume_ml?esc(n.volume_ml)+' ml':'—'}</dd><dt>Certeza da IA</dt><dd>${c}%</dd><dt>Caixa na foto</dt><dd>${n.foto_mostra_caixa?'sim':'não'}</dd>${L.map(k=>`<dt>${LN[k]}</dt><dd>${esc((n.notas?.[k]||[]).join(', '))||'—'}</dd>`).join('')}</dl>
 ${(n.alertas||[]).length?`<div class="al">${n.alertas.map(a=>`<p>${esc(a)}</p>`).join('')}</div>`:''}
@@ -170,35 +212,44 @@ ${(n.alertas||[]).length?`<div class="al">${n.alertas.map(a=>`<p>${esc(a)}</p>`)
 ${(n.fontes||[]).length?`<p class="sf" style="margin:0">Fontes: ${n.fontes.slice(0,4).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u,location).hostname)}</a>`).join(', ')}</p>`:''}
 <div><button class="bt" id="seg">Está certo, gerar as imagens</button></div>`;
 $('#seg').onclick=()=>{leNotas();$('#seg').hidden=true;gera()}};
-const leNotas=()=>{if(!S.info||!$('#np0'))return;const L=['topo','coracao','fundo'];S.info.escolhidas=[0,1,2].map(i=>({pt:$('#np'+i).value.trim(),en:$('#ne'+i).value.trim()||$('#np'+i).value.trim(),camada:L[i]})).filter(n=>n.pt);salva()};
+const mostraInfoM=()=>{const n=S.info,c=Math.round((n.confianca||0)*100);$('#idn').hidden=false;
+$('#idn').innerHTML=`<h2 style="font-size:24px">${esc(n.marca)} ${esc(n.nome)}</h2>
+<dl><dt>Categoria</dt><dd>${esc(n.categoria)||'—'}</dd><dt>Certeza da IA</dt><dd>${c}%</dd><dt>Caixa na foto</dt><dd>${n.foto_mostra_caixa?'sim':'não'}</dd>${(n.cores||[]).length?`<dt>Cores</dt><dd>${n.cores.map(h=>`<span title="${esc(h)}" style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${/^#[0-9a-f]{6}$/i.test(h)?h:'#ccc'};box-shadow:0 0 0 1px #0002;margin-right:4px;vertical-align:-3px"></span>`).join('')}</dd>`:''}</dl>
+${(n.alertas||[]).length?`<div class="al">${n.alertas.map(a=>`<p>${esc(a)}</p>`).join('')}</div>`:''}
+<div><label for="cr">Cor / tom</label><input type="text" id="cr" value="${esc(n.cor)}" placeholder="Rosa perolado"></div>
+<div><label for="tm">Tema do produto (usado nas imagens criativas e no desenho)</label><textarea id="tm" class="tm" placeholder="Coleção Bridgerton: era regencial, flores, pérolas, tons pastel">${esc(n.tema)}</textarea></div>
+${(n.fontes||[]).length?`<p class="sf" style="margin:0">Fontes: ${n.fontes.slice(0,4).map(u=>{let h=u;try{h=new URL(u,location).hostname}catch{}return`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(h)}</a>`}).join(', ')}</p>`:''}
+<div><button class="bt" id="seg">Está certo, gerar as imagens</button></div>`;
+$('#seg').onclick=()=>{leNotas();$('#seg').hidden=true;gera()}};
+const leNotas=()=>{if(ehM()){if(!S.info||!$('#tm'))return;const t=$('#tm').value.trim();if(t!==(S.info.tema||'')){S.info.tema=t;S.info.tema_en=t}S.info.cor=$('#cr').value.trim();salva();return}if(!S.info||!$('#np0'))return;const L=['topo','coracao','fundo'];S.info.escolhidas=[0,1,2].map(i=>({pt:$('#np'+i).value.trim(),en:$('#ne'+i).value.trim()||$('#np'+i).value.trim(),camada:L[i]})).filter(n=>n.pt);salva()};
 
 /* galeria */
 const slug=()=>((S.info?[S.info.marca,S.info.nome,S.info.versao].filter(Boolean).join(' '):'perfume').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'perfume');
-const nomeArq=t=>`${slug()}-${{original:'original',caixa:'caixa',caixa_sozinha:'caixa-sozinha',aquarela:'aquarela',notas:'notas-desktop',mobile:'notas-mobile',sensory_campaign:'campanha-sensorial'}[t]}.webp`;
-const desenha=()=>{$('#res').hidden=false;$('#gl').innerHTML=TIPOS.map(([t,n])=>{const u=S.img[t],v=S.val[t],e=S.erro[t],vs=(S.ver[t]||[]).length;return`<article class="im ${t=='mobile'?'mob':''}"><div class="vw">${u?`<img src="${u}" alt="${esc(n)}">`:`<span class="sf">${e?'Não gerada':'Aguardando'}</span>`}</div><div class="tx"><h3>${esc(n)}</h3>
+const nomeArq=t=>`${slug()}-${{original:'original',caixa:'caixa',caixa_sozinha:'caixa-sozinha',aquarela:'aquarela',notas:'notas-desktop',mobile:'notas-mobile',sensory_campaign:'campanha-sensorial'}[t]||t}.webp`;
+const desenha=()=>{$('#res').hidden=false;$('#gl').innerHTML=tipos().map(([t,n])=>{const u=S.img[t],v=S.val[t],e=S.erro[t],vs=(S.ver[t]||[]).length;return`<article class="im ${t=='mobile'?'mob':''}"><div class="vw">${u?`<img src="${u}" alt="${esc(n)}">`:`<span class="sf">${e?'Não gerada':'Aguardando'}</span>`}</div><div class="tx"><h3>${esc(n)}</h3>
 ${e?`<p class="st er" style="margin:0">${esc(e)}</p>`:''}${v?`<p class="st ${v.ok?'ok':'er'}" style="margin:0">${v.ok?'Conferida: nenhum problema visto.':'Conferir: '+esc(v.problemas.join(' · '))}</p>`:''}
 <div class="ac">${t!='mobile'?`<button class="bt s p" data-r="${t}" ${rodando?'disabled':''}>${u?'Refazer':'Gerar'}</button>`:''}${(t=='caixa'||t=='caixa_sozinha')&&!u?`<button class="bt s p" data-bcx ${rodando?'disabled':''}>Buscar a caixa na internet</button><button class="bt s p" data-cx>${S.fotoCaixa?'Trocar foto da caixa':'Enviar foto da caixa'}</button>`:''}${u?`<button class="bt s p" data-b="${t}">Baixar</button>`:''}${vs?`<button class="bt s p" data-v="${t}" ${rodando?'disabled':''}>Voltar à anterior</button>`:''}</div></div></article>`}).join('');
-$('#zip').disabled=!Object.keys(S.img).length||rodando;montaSalvar()};
-$('#gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-cx')){$('#f2').click();return}if(b.hasAttribute('data-bcx')){(async()=>{if(await puxaCaixa(true)){leNotas();gera(['caixa','caixa_sozinha'].filter(t=>!S.img[t]))}})();return}if(b.dataset.r)refaz(b.dataset.r);if(b.dataset.b)baixa(b.dataset.b);if(b.dataset.v){const t=b.dataset.v;S.img[t]=S.ver[t].pop();S.val[t]=null;if(t=='notas')fazMobile();salva();desenha()}};
+desenhaEsc();if(ehM())desenhaBen();$('#zip').disabled=!Object.keys(S.img).length||rodando;$('#mais').hidden=!(ehM()&&Object.keys(S.img).length);$('#maisC').disabled=$('#maisR').disabled=rodando;montaSalvar()};
+$('#gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-cx')){$('#f2').click();return}if(b.hasAttribute('data-bcx')){(async()=>{if(await puxaCaixa(true)){leNotas();gera(['caixa','caixa_sozinha'].filter(t=>!S.img[t]&&tipos().some(x=>x[0]==t)))}})();return}if(b.dataset.r)refaz(b.dataset.r);if(b.dataset.b)baixa(b.dataset.b);if(b.dataset.v){const t=b.dataset.v;S.img[t]=S.ver[t].pop();S.val[t]=null;if(t=='notas')fazMobile();salva();desenha()}};
 const baixa=t=>{const a=document.createElement('a');a.href=S.img[t];a.download=nomeArq(t);document.body.append(a);a.click();a.remove()};
-$('#zip').onclick=async()=>{const z=new JSZip();for(const[t]of TIPOS)if(S.img[t])z.file(nomeArq(t),S.img[t].split(',')[1],{base64:true});const b=await z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'-imagens.zip';document.body.append(a);a.click();a.remove()};
+$('#zip').onclick=async()=>{const z=new JSZip();for(const[t]of [...tipos(),...BEN])if(S.img[t])z.file(nomeArq(t),S.img[t].split(',')[1],{base64:true});const b=await z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=slug()+'-imagens.zip';document.body.append(a);a.click();a.remove()};
 
 /* notas para celular: corta a de computador em 3 quadrados e empilha (sem chamar a OpenAI) */
 const fazMobile=()=>new Promise(ok=>{if(!S.img.notas)return ok();const i=new Image;i.onload=()=>{const q=Math.round(i.width/3),h=i.height,c=document.createElement('canvas');c.width=q;c.height=h*3;const x=c.getContext('2d');for(let k=0;k<3;k++)x.drawImage(i,k*q,0,q,h,0,k*h,q,h);S.img.mobile=c.toDataURL('image/webp',.92);ok()};i.src=S.img.notas});
 
 /* gera uma imagem; uma falha não apaga as outras */
 const umaImagem=async t=>{passo(t,'vai');delete S.erro[t];desenha();
-try{const r=await api('imagem',{tipo:t,foto:S.foto,fotoCaixa:S.fotoCaixa||undefined,info:S.info});S.cham++;if(S.img[t]){(S.ver[t]||=[]).push(S.img[t]);S.ver[t]=S.ver[t].slice(-3)}S.img[t]=r.imagem;S.val[t]=null;passo(t,'ok');
+try{const m=ehM();const r=await api('imagem',{tipo:m?base(t):t,v:m?idx(t):undefined,modo:m?'maq':undefined,foto:S.foto,fotoCaixa:S.fotoCaixa||undefined,info:S.info});S.cham++;if(S.img[t]){(S.ver[t]||=[]).push(S.img[t]);S.ver[t]=S.ver[t].slice(-3)}S.img[t]=r.imagem;S.val[t]=null;passo(t,'ok');
 if(t=='notas'){passo('mobile','vai');await fazMobile();passo('mobile','ok')}
-try{const v=await api('validar',{tipo:t,foto:S.foto,imagem:r.imagem,info:S.info});S.cham++;S.val[t]=v}catch{}}
+try{const v=await api('validar',{tipo:m?base(t):t,modo:m?'maq':undefined,foto:S.foto,imagem:r.imagem,info:S.info});S.cham++;S.val[t]=v}catch{}}
 catch(e){S.erro[t]=e.message;passo(t,e.status==422?'pula':'er');if(t=='notas')passo('mobile','pula')}
 await salva();desenha()};
-const pendentes=()=>['original','caixa','caixa_sozinha','aquarela','notas','sensory_campaign'].filter(t=>!S.img[t]);
+const pendentes=()=>ehM()?tiposM().map(x=>x[0]).filter(t=>!S.img[t]):['original','caixa','caixa_sozinha','aquarela','notas','sensory_campaign'].filter(t=>!S.img[t]);
 
 const gera=async(lista)=>{if(rodando)return;rodando=true;$('#gerar').disabled=true;$('#cont').hidden=true;$('#msg').textContent='';desenha();
 try{
-if(!S.info){passo('id','vai');try{S.info=(await api('identificar',{foto:S.foto,marca:$('#marca').value,nome:$('#nome').value})).info;S.cham++;passo('id','ok');await salva();mostraInfo()}catch(e){passo('id','er');$('#msg').textContent=e.message;return}
-const fraco=(S.info.confianca||0)<.7||(S.info.escolhidas||[]).length<3;if($('#rev').checked||fraco){$('#msg').textContent=fraco?'Confira o perfume e as notas abaixo antes de continuar.':'Confira e toque em "Está certo, gerar as imagens".';return}}
+if(!S.info){passo('id','vai');try{S.info=(await api('identificar',{foto:S.foto,marca:$('#marca').value,nome:$('#nome').value,modo:ehM()?'maq':undefined})).info;S.cham++;passo('id','ok');await salva();mostraInfo()}catch(e){passo('id','er');$('#msg').textContent=e.message;return}
+const fraco=ehM()?(S.info.confianca||0)<.7:((S.info.confianca||0)<.7||(S.info.escolhidas||[]).length<3);if($('#rev').checked||fraco){$('#msg').textContent=fraco?(ehM()?'Confira o produto e o tema abaixo antes de continuar.':'Confira o perfume e as notas abaixo antes de continuar.'):'Confira e toque em "Está certo, gerar as imagens".';return}}
 else{passo('id','ok');leNotas()}
 if($('#seg'))$('#seg').hidden=true;
 const fila=lista||pendentes();if(fila.some(t=>t=='caixa'||t=='caixa_sozinha'))await puxaCaixa();
@@ -206,45 +257,183 @@ for(const t of fila)await umaImagem(t);
 passo('val','ok');$('#msg').textContent=Object.keys(S.erro).length?'Algumas imagens não saíram. As prontas foram guardadas: use "Gerar" no card para tentar de novo.':'Imagens concluídas.'}
 finally{rodando=false;$('#gerar').disabled=!S.foto;$('#cont').hidden=!(S.info&&pendentes().length);desenha();salva()}};
 const refaz=t=>{leNotas();gera([t])};
-$('#gerar').onclick=()=>{const so=S.alvo&&$('#so').checked&&PRODS?faltam(S.alvo).filter(t=>!S.img[t]):null;if(so){if(!so.length){$('#msg').textContent='Este perfume já tem todas as imagens. Desmarque "Gerar só as que faltam" para refazer.';return}return gera(so)}if(S.info&&Object.keys(S.img).length&&!window.confirmar){$('#msg').innerHTML='Isso refaz tudo do zero. <button class="bt s p" id="sim">Refazer tudo</button>';$('#sim').onclick=()=>{S.info=null;S.img={};S.ver={};S.val={};S.erro={};S.cham=0;est={};$('#idn').hidden=true;gera()};return}gera()};
-$('#cont').onclick=()=>{const so=S.alvo&&$('#so').checked&&PRODS?faltam(S.alvo).filter(t=>!S.img[t]):null;gera(so&&so.length?so:undefined)};
+$('#gerar').onclick=()=>{const f=marcadas();if(!f.length){$('#msg').textContent='Marque pelo menos uma imagem em "Quais imagens gerar".';return}gera(f)};
+$('#cont').onclick=()=>{const f=marcadas().filter(t=>!S.img[t]);gera(f.length?f:undefined)};
 
 
 /* busca a foto da caixa no site da Franqueados Club quando ela não veio na foto nem no cadastro */
 const puxaCaixa=async(forcar)=>{if(S.fotoCaixa&&!forcar)return true;if(S.info?.foto_mostra_caixa&&!forcar)return true;
 const nome=S.info?.nome||$('#nome').value,marca=S.info?.marca||$('#marca').value;if(!nome)return false;
-$('#msg').textContent='Procurando a foto da caixa (Franqueados Club e, se não tiver lá, internet)…';
-try{const r=await api('go',{acao:'caixa',nome,marca});if(r.achou){S.fotoCaixa=r.imagem;mostraFoto('#dz2',S.fotoCaixa);await salva();let o='';try{o=new URL(r.fonte).hostname.replace(/^www\./,'')}catch{}$('#msg').textContent='Foto da caixa encontrada'+(o?' em '+o:'')+'.';return true}$('#msg').textContent=r.motivo+' Envie uma foto da caixa no quadro "Foto da caixa".';return false}
+$('#msg').textContent=ehM()?'Procurando a foto da caixa na internet…':'Procurando a foto da caixa (Franqueados Club e, se não tiver lá, internet)…';
+try{const r=await api('go',{acao:'caixa',nome,marca,tipo:ehM()?'maquiagem':undefined});if(r.achou){S.fotoCaixa=r.imagem;mostraFoto('#dz2',S.fotoCaixa);await salva();let o='';try{o=new URL(r.fonte).hostname.replace(/^www\./,'')}catch{}$('#msg').textContent='Foto da caixa encontrada'+(o?' em '+o:'')+'.';return true}$('#msg').textContent=r.motivo+' Envie uma foto da caixa no quadro "Foto da caixa".';return false}
 catch(e){$('#msg').textContent='Não consegui buscar a caixa: '+e.message;return false}};
 
 /* ===== lista de perfumes da loja, com o que falta ===== */
 const CAMPO={original:'fr',caixa:'cf',caixa_sozinha:'cxi',aquarela:'desenho',notas:'ocd',mobile:'ocm',sensory_campaign:'camp'};
-const faltam=k=>{const p=(PRODS||[]).find(x=>x.k==k);if(!p)return[];return['original','caixa','caixa_sozinha','aquarela','notas','sensory_campaign'].filter(t=>!p[CAMPO[t]]||(t=='notas'&&!p.ocm))};
-const nFalta=p=>Object.values(CAMPO).filter(c=>!p[c]).length;
+const CAMPO_M={original:'fr',caixa:'cf',desenho:'desenho',criativa0:'camp',recorte0:'rc'};const tem=v=>Array.isArray(v)?v.length>0:!!v;
+const faltam=k=>{const p=(PRODS||[]).find(x=>x.k==k);if(!p)return[];if(ehMP(p))return Object.keys(CAMPO_M).filter(t=>!tem(p[CAMPO_M[t]]));return['original','caixa','caixa_sozinha','aquarela','notas','sensory_campaign'].filter(t=>!p[CAMPO[t]]||(t=='notas'&&!p.ocm))};
+const nFalta=p=>ehMP(p)?Object.values(CAMPO_M).filter(c=>!tem(p[c])).length:Object.values(CAMPO).filter(c=>!p[c]).length;
+let LT='todos';
 let LF='falta';
 const montaLista=async()=>{if(!PRODS){try{await carregaProds()}catch(e){$('#lg').innerHTML=`<p class="sf">${esc(e.message)}</p>`;return}}
-const q=($('#bq').value||'').toLowerCase().trim();const L=PRODS.filter(p=>(LF=='todos'||(LF=='falta'?nFalta(p):!nFalta(p)))&&(!q||(p.m+' '+p.n).toLowerCase().includes(q)));
-$('#lg').innerHTML=L.length?L.map(p=>{const n=nFalta(p);return`<button class="pc" data-k="${esc(p.k)}" aria-pressed="${S.alvo==p.k}"><img src="${esc(p.fr||'/img/frasco-'+p.k+'.webp')}" alt="" loading="lazy"><span><b>${esc(p.n)}</b><small>${esc(p.m)}</small><em class="${n?'':'ok'}">${n?`Faltam ${n} de 7 imagens`:'Imagens completas'}</em></span></button>`}).join(''):`<p class="sf">${LF=='falta'?'Nenhum perfume com imagens faltando.':'Nenhum perfume encontrado.'}</p>`};
+const q=($('#bq').value||'').toLowerCase().trim();const L=PRODS.filter(p=>(LT=='todos'||(LT=='maq')==ehMP(p))&&(LF=='todos'||(LF=='falta'?nFalta(p):!nFalta(p)))&&(!q||(p.m+' '+p.n).toLowerCase().includes(q)));
+$('#lg').innerHTML=L.length?L.map(p=>{const n=nFalta(p);return`<button class="pc" data-k="${esc(p.k)}" aria-pressed="${S.alvo==p.k}"><img src="${esc(p.fr||'/img/frasco-'+p.k+'.webp')}" alt="" loading="lazy"><span><b>${esc(p.n)}</b><small>${esc(p.m)}</small><em class="${n?'':'ok'}">${n?`Faltam ${n} de ${ehMP(p)?5:7} imagens`:'Imagens completas'}</em></span></button>`}).join(''):`<p class="sf">${LF=='falta'?'Nenhum produto com imagens faltando.':'Nenhum produto encontrado.'}</p>`};
 $('#bq').oninput=montaLista;
-$('#lista').addEventListener('click',e=>{const f=e.target.closest('[data-lf]');if(f){LF=f.dataset.lf;$$('[data-lf]').forEach(b=>b.setAttribute('aria-pressed',b==f));montaLista()}const c=e.target.closest('.pc');if(c)escolhe(c.dataset.k)});
+$('#lista').addEventListener('click',e=>{const lt=e.target.closest('[data-lt]');if(lt){LT=lt.dataset.lt;$$('[data-lt]').forEach(b=>b.setAttribute('aria-pressed',b==lt));montaLista()}const f=e.target.closest('[data-lf]');if(f){LF=f.dataset.lf;$$('[data-lf]').forEach(b=>b.setAttribute('aria-pressed',b==f));montaLista()}const c=e.target.closest('.pc');if(c)escolhe(c.dataset.k)});
 const urlParaFoto=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('Foto não encontrada.');return reduz(await r.blob())};
-const NOMES={original:'foto principal',caixa:'com a caixa',caixa_sozinha:'caixa sozinha',aquarela:'aquarela',notas:'notas',sensory_campaign:'campanha sensorial'};
-const rotulo=()=>{$('#gerar').textContent=S.alvo&&$('#so').checked?'Gerar as imagens que faltam':'Gerar todas as imagens'};$('#so').onchange=rotulo;
+const NOMES={desenho:'desenho',criativa0:'criativa',recorte0:'recortada',original:'foto principal',caixa:'com a caixa',caixa_sozinha:'caixa sozinha',aquarela:'aquarela',notas:'notas',sensory_campaign:'campanha sensorial'};
+const rotulo=()=>{const n=marcadas().length;$('#gerar').textContent=n?`Gerar as marcadas (${n})`:'Marque as imagens';};
 const mostraAlvo=()=>{const p=(PRODS||[]).find(x=>x.k==S.alvo),a=$('#alvo');if(!p){a.hidden=true;$('#soL').hidden=true;rotulo();return}const f=faltam(p.k);
-a.hidden=false;a.innerHTML=`<span>Gerando para <b>${esc(p.m)} · ${esc(p.n)}</b>. ${f.length?'Falta: '+f.map(t=>NOMES[t]).join(', ')+'.':'Já tem todas as imagens.'} Para usar outra foto, arraste abaixo.</span><button class="bt s p" id="semAlvo">Trocar de perfume</button>`;
+a.hidden=false;a.innerHTML=`<span>Gerando para <b>${esc(p.m)} · ${esc(p.n)}</b> (${ehMP(p)?'maquiagem':'perfume'}). ${f.length?'Falta: '+f.map(t=>NOMES[t]).join(', ')+'.':'Já tem todas as imagens.'} Para usar outra foto, arraste abaixo.</span><button class="bt s p" id="semAlvo">Trocar de produto</button>`;
 $('#soL').hidden=false;rotulo();$('#semAlvo').onclick=()=>{S.alvo=null;mostraAlvo();montaLista();salva();$('#lista').scrollIntoView({behavior:'smooth'})}};
 const escolhe=async k=>{if(rodando)return;const p=PRODS.find(x=>x.k==k);if(!p)return;
-S={foto:'',fotoCaixa:'',info:null,img:{},ver:{},val:{},erro:{},cham:0,alvo:k};est={};
+S={foto:'',fotoCaixa:'',info:null,img:{},ver:{},val:{},erro:{},cham:0,alvo:k,modo:ehMP(p)?'maq':'perf',nCri:1,nRec:1,raw:{},ovl:{},fmt:{},apr:{},bv:{}};est={};aplicaModo();{const f=faltam(k);S.sel=f.length?f.filter(t=>bases().some(b=>b[0]==t)):bases().map(b=>b[0])}desenhaEsc();
 ['#idn','#res','#prog','#cont','#salvar'].forEach(q=>$(q).hidden=true);$('#msg').textContent='';$('#sp').dataset.ok='';
 $('#marca').value=p.m;$('#nome').value=p.n;$('#dz1 img')?.remove();$('#dz2 img')?.remove();mostraAlvo();montaLista();
 $('#alvo').scrollIntoView({behavior:'smooth',block:'start'});
-try{S.foto=await urlParaFoto(p.fr||`/img/frasco-${k}.webp`);mostraFoto('#dz1',S.foto)}catch{$('#msg').textContent='Não achei a foto deste perfume no cadastro. Arraste uma foto dele no quadro.'}
-const cx=p.cxi||p.cf;if(cx){try{S.fotoCaixa=await urlParaFoto(cx);mostraFoto('#dz2',S.fotoCaixa)}catch{}}
+try{S.foto=await urlParaFoto(p.fr||`/img/frasco-${k}.webp`);mostraFoto('#dz1',S.foto)}catch{$('#msg').textContent='Não achei a foto deste produto no cadastro. Arraste uma foto dele no quadro.'}
+const cx=ehMP(p)?'':(p.cxi||p.cf);if(cx){try{S.fotoCaixa=await urlParaFoto(cx);mostraFoto('#dz2',S.fotoCaixa)}catch{}}
 $('#gerar').disabled=!S.foto;salva()};
 
+/* modo (maquiagem/perfume) e os botões + */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(!b||rodando)return;const m=b.dataset.md;if((m=='maq')==ehM())return;
+S.modo=m;S.info=null;S.img={};S.ver={};S.val={};S.erro={};S.cham=0;S.nCri=1;S.nRec=1;S.alvo=null;S.sel=bases().map(b=>b[0]);S.raw={};S.ovl={};S.fmt={};S.apr={};S.bv={};est={};desenhaEsc();['#idn','#res','#prog','#cont','#salvar'].forEach(q=>$(q).hidden=true);if(typeof mostraAlvo=='function')mostraAlvo();aplicaModo();salva()});
+$('#maisC').onclick=()=>{if(rodando)return;S.nCri=(S.nCri||1)+1;leNotas();gera(['criativa'+(S.nCri-1)])};
+$('#maisR').onclick=()=>{if(rodando)return;S.nRec=(S.nRec||1)+1;leNotas();gera(['recorte'+(S.nRec-1)])};
+aplicaModo();
+
+/* ===== escolher quais imagens gerar ===== */
+const BASE_P=[['original','Original'],['caixa','Com a caixa'],['caixa_sozinha','Caixa sozinha'],['aquarela','Aquarela'],['notas','Notas (computador e celular)'],['sensory_campaign','Campanha sensorial']];
+const BASE_M=[['original','Foto principal'],['caixa','Com a caixa'],['desenho','Desenho no papel'],['criativa0','Criativa'],['recorte0','Recortada']];
+const bases=()=>ehM()?BASE_M:BASE_P;
+const marcadas=()=>{const ok=new Set(bases().map(b=>b[0]));return (S.sel||[]).filter(t=>ok.has(t))};
+const desenhaEsc=()=>{if(!Array.isArray(S.sel))S.sel=bases().map(b=>b[0]);
+$('#esL').innerHTML=bases().map(([t,n])=>`<label class="esc${S.img[t]?' feito':''}"><input type="checkbox" data-se="${t}" ${S.sel.includes(t)?'checked':''}>${n}${S.img[t]?' <small>✓ pronta</small>':''}</label>`).join('');
+$('#esF').hidden=!S.alvo;rotulo()};
+document.addEventListener('change',e=>{const t=e.target.dataset?.se;if(!t)return;S.sel=e.target.checked?[...new Set([...(S.sel||[]),t])]:(S.sel||[]).filter(x=>x!=t);rotulo();salva()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-es]');if(!b)return;const q=b.dataset.es;
+S.sel=q=='todas'?bases().map(x=>x[0]):q=='nenhuma'?[]:(S.alvo&&PRODS?faltam(S.alvo).filter(t=>bases().some(x=>x[0]==t)):bases().map(x=>x[0]).filter(t=>!S.img[t]));desenhaEsc();salva()});
+
+/* ===== BENEFÍCIOS: 4 modelos ===== */
+const BEN=[
+['benefits_icons','Benefícios com ícones','Fundo na cor da embalagem, ícones em círculos e linhas curvas ligando ao produto.'],
+['benefits_minimal','Infográfico minimalista','Fundo claro, luz natural diagonal, ícones finos em semicírculo.'],
+['benefits_demonstration','Demonstração de aplicação','Mostra o produto aplicado (lábios, pele, olhos…), com o produto na foto.'],
+['benefits_editorial','Editorial manuscrito','Foto editorial em tecido ou pedra, com anotações à mão e setinhas.']];
+const BEN_N={benefits_icons:[3,5],benefits_minimal:[3,5],benefits_demonstration:[2,4],benefits_editorial:[3,5]};
+const FMT={quadrado:{w:1536,h:1536,n:'Quadrado 1536 × 1536'},'4x5':{w:1200,h:1500,n:'Vertical 4:5 · 1200 × 1500'},'9x16':{w:1080,h:1920,n:'Vertical 9:16 · 1080 × 1920'}};
+const ehB=t=>/^benefits_/.test(t);
+const MINI={
+benefits_icons:`<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#e7b6c3"/><rect x="34" y="12" width="52" height="7" rx="3" fill="#fff"/><rect x="51" y="34" width="18" height="64" rx="7" fill="#2a3a6b"/><rect x="53" y="28" width="14" height="10" rx="3" fill="#d6b25e"/>${[[18,44],[18,76],[102,44],[102,76]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8" fill="#fff"/><path d="M${x<60?x+8:x-8} ${y}Q${x<60?40:80} ${y-8} ${x<60?48:72} ${y-2}" fill="none" stroke="#fff" stroke-width="1.2"/><rect x="${x-12}" y="${y+11}" width="24" height="3" rx="1.5" fill="#fff"/>`).join('')}</svg>`,
+benefits_minimal:`<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#f6f1ea"/><path d="M60 98L118 80V120H40z" fill="#e6ddd2"/><rect x="38" y="14" width="44" height="4" rx="2" fill="#8a7b74"/><rect x="52" y="44" width="16" height="54" rx="6" fill="#c98b9a"/><rect x="54" y="38" width="12" height="8" rx="3" fill="#7a6a64"/>${[[20,46],[16,76],[100,46],[104,76]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#7a6a64" stroke-width="1.2"/><path d="M${x<60?x+7:x-7} ${y}L${x<60?46:74} ${y+4}" stroke="#7a6a64" stroke-width="1" stroke-dasharray="2 2"/><rect x="${x-10}" y="${y+9}" width="20" height="2.5" rx="1" fill="#9a8b84"/>`).join('')}</svg>`,
+benefits_demonstration:`<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#f3d9d4"/><path d="M14 64c14-16 30-20 40-14 4 2 8 2 12 0 10-6 26-2 40 14-14 20-30 28-46 28S28 84 14 64z" fill="#d9707f"/><path d="M14 64c22 6 70 6 92 0" stroke="#a84a5a" stroke-width="2" fill="none"/><rect x="92" y="18" width="12" height="44" rx="5" fill="#2a3a6b"/><rect x="10" y="12" width="56" height="6" rx="3" fill="#5b1424"/><rect x="10" y="96" width="44" height="9" rx="4.5" fill="#fff"/><rect x="10" y="108" width="36" height="8" rx="4" fill="#fff"/></svg>`,
+benefits_editorial:`<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#ece3d6"/><path d="M0 80Q40 66 120 84V120H0z" fill="#f7f1e8"/><rect x="52" y="42" width="16" height="52" rx="6" fill="#c98b9a"/><rect x="54" y="34" width="12" height="10" rx="3" fill="#2a3a6b"/><path d="M12 30q8-4 16 0t16 0M10 62q8-4 16 0t14 0M84 46q8-4 16 0t14 0" stroke="#3a2026" stroke-width="1.6" fill="none"/><path d="M40 34Q52 36 54 46M36 66Q46 70 52 72M86 52Q76 56 68 60" stroke="#3a2026" stroke-width="1.2" fill="none"/></svg>`};
+let BSEL=new Set(),BFMT='quadrado';
+const desenhaBenSel=()=>{$('#bms').innerHTML=BEN.map(([t,n,d])=>`<label class="bm${BSEL.has(t)?' on':''}"><input type="checkbox" data-bs="${t}" ${BSEL.has(t)?'checked':''}><span class="bmi">${MINI[t]}</span><b>${n}</b><small>${d}</small></label>`).join('');$('#bGera').textContent=`Gerar os selecionados (${BSEL.size})`;$('#bGera').disabled=!BSEL.size||rodando};
+document.addEventListener('change',e=>{const t=e.target.dataset?.bs;if(!t)return;e.target.checked?BSEL.add(t):BSEL.delete(t);desenhaBenSel()});
+const autoBen=()=>{const c=String(S.info?.categoria||'').toLowerCase(),d=S.info?.demonstracao||'';
+if(/gloss|batom|base|corretivo|mascara|blush|iluminador|labios|pele|olhos|bochechas/.test(c+' '+d))return'benefits_demonstration';
+if(/skincare|primer|fixador/.test(c))return'benefits_minimal';if(/paleta|sombra|po|bronzer/.test(c))return'benefits_editorial';return'benefits_icons'};
+
+/* textos padrão a partir da pesquisa (só benefícios confirmados) */
+const benPadrao=t=>{const [a,b]=BEN_N[t],L=(S.info?.beneficios||[]).filter(x=>x&&x.texto).slice(0,b);return{titulo:S.info?.titulo_comercial||'',itens:L.map(x=>({texto:x.texto,icone:x.icone||'check'})),poucos:L.length<a}};
+
+/* ajusta a foto gerada ao formato final: corta no centro (sem esticar) e redimensiona */
+const ajusta=(u,f)=>new Promise((ok,er)=>{const i=new Image;i.onload=()=>{const W=FMT[f].w,H=FMT[f].h,r=W/H;let sw=i.width,sh=i.height;if(sw/sh>r)sw=sh*r;else sh=sw/r;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,0,0,W,H);ok(c.toDataURL('image/webp',.94))};i.onerror=()=>er(new Error('Imagem inválida.'));i.src=u});
+
+/* ícones de linha (24×24) */
+const ICO={gota:'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z',brilho:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',relogio:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2',folha:'M5 19c0-9 6-14 15-14 0 9-5 15-14 15zM5 19l8-8',escudo:'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',coracao:'M12 20s-7-4.5-9-9c-1.3-3.2 1-6.5 4.3-6.5 2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.3 0 5.6 3.3 4.3 6.5-2 4.5-9 9-9 9z',sol:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',pincel:'M14 4l6 6-8 8-6-6zM6 12l-3 6 6-3',olho:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',labios:'M3 11c2-3 5-4 6-3 1 .5 2 .5 3 0 1-1 4 0 6 3-2 4-5 6-9 6s-7-2-6-6zM3 11c3 1 6 1.5 9 1.5s6-.5 9-1.5',pena:'M20 4c-8 0-14 6-14 14M20 4c0 8-6 13-12 13M4 20l6-6',camadas:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',cristal:'M7 3h10l4 6-9 12L3 9zM3 9h18M12 21L8 9l4-6 4 6z',coelho:'M9 3c-1 3-1 6 0 8M15 3c1 3 1 6 0 8M6 16a6 5 0 1 0 12 0a6 5 0 1 0-12 0z',check:'M4 12l5 5L20 6',textura:'M4 16c3-4 5-4 8 0s5 4 8 0M4 10c3-4 5-4 8 0s5 4 8 0',perola:'M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM9 9.5a3 3 0 0 1 3-1.5',vegano:'M4 5l8 15 8-15M12 13c0-5 3-8 7-8',mao:'M7 11V5a1.5 1.5 0 0 1 3 0v5M10 10V4a1.5 1.5 0 0 1 3 0v6M13 10V5a1.5 1.5 0 0 1 3 0v7M16 9a1.5 1.5 0 0 1 3 0v4c0 4-3 8-7 8s-6-2-8-6l-1-3a1.5 1.5 0 0 1 2.7-1.2L7 13',frasco:'M9 3h6v3H9zM7 6h10v15H7z'};
+const icone=(x,k,cx,cy,sz,cor,lw)=>{const p=new Path2D(ICO[k]||ICO.check);x.save();x.translate(cx-sz/2,cy-sz/2);x.scale(sz/24,sz/24);x.lineWidth=lw*24/sz;x.strokeStyle=cor;x.lineCap='round';x.lineJoin='round';x.stroke(p);x.restore()};
+
+/* desenho dos textos por cima da foto */
+const quebra=(x,t,max)=>{const ws=String(t||'').split(/\s+/).filter(Boolean),L=[];let l='';for(const w of ws){const n=l?l+' '+w:w;if(x.measureText(n).width>max&&l){L.push(l);l=w}else l=n}if(l)L.push(l);return L};
+const lum=(x,X,Y,w,h)=>{X=Math.max(0,Math.round(X));Y=Math.max(0,Math.round(Y));w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));const d=x.getImageData(X,Y,w,h).data;let s=0,n=0;for(let i=0;i<d.length;i+=16){s+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];n++}return s/n/255};
+const tinta=(x,X,Y,w,h)=>lum(x,X,Y,w,h)>.58?{c:'#2b1419',s:'rgba(255,255,255,.0)'}:{c:'#ffffff',s:'rgba(0,0,0,.35)'};
+const escreve=(x,L,X,Y,lh,al,cor,sombra)=>{x.textAlign=al;x.textBaseline='top';x.fillStyle=cor;if(sombra&&sombra!='rgba(255,255,255,.0)'){x.shadowColor=sombra;x.shadowBlur=8;x.shadowOffsetY=1}L.forEach((l,i)=>x.fillText(l,X,Y+i*lh));x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0};
+const fontesOk=(async()=>{try{await Promise.all(['300 20px Fig','400 20px Fig','600 20px Fig','700 20px Fig','700 20px Cav','600 20px Cav'].map(f=>document.fonts.load(f)))}catch{}})();
+const compor=async t=>{await fontesOk;const raw=S.raw?.[t];if(!raw)return;const i=await carregaImg(raw),W=i.width,H=i.height,s=Math.min(W,H)/1080;
+const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);
+const o=S.ovl[t]||benPadrao(t),it=(o.itens||[]).filter(v=>v.texto&&v.texto.trim()),ac=(()=>{const L=h=>{const n=parseInt(h.slice(1),16);return(.2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255))/255};const c=(S.info?.cores||[]).filter(h=>/^#[0-9a-f]{6}$/i.test(h)).sort((a,b)=>L(a)-L(b))[0];return c&&L(c)<.55?c:'#5b0717'})();
+if(t=='benefits_icons'){
+ if(o.titulo){x.font=`700 ${66*s}px Fig`;const L=quebra(x,o.titulo,W*.84),k=tinta(x,W*.1,H*.03,W*.8,H*.14);escreve(x,L,W/2,H*.05,74*s,'center',k.c,k.s)}
+ const esq=it.filter((_,j)=>j%2==0),dir=it.filter((_,j)=>j%2==1),r=46*s;
+ [[esq,.13],[dir,.87]].forEach(([G,fx])=>G.forEach((v,j)=>{const y=H*(.32+(G.length==1?.22:j*(.46/(G.length-1||1)))),X=W*fx;
+  const k=tinta(x,X-W*.12,y+r,W*.24,90*s);
+  x.beginPath();x.moveTo(X+(fx<.5?r:-r),y);x.quadraticCurveTo(W*(fx<.5?.3:.7),y-60*s,W*(fx<.5?.37:.63),y-10*s);x.strokeStyle=k.c=='#ffffff'?'rgba(255,255,255,.85)':'rgba(43,20,25,.55)';x.lineWidth=2.2*s;x.stroke();
+  x.beginPath();x.arc(W*(fx<.5?.37:.63),y-10*s,4*s,0,7);x.fillStyle=x.strokeStyle;x.fill();
+  x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=14*s;x.shadowOffsetY=4*s;x.beginPath();x.arc(X,y,r,0,7);x.fillStyle='rgba(255,255,255,.95)';x.fill();x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;
+  icone(x,v.icone,X,y,r*1.05,ac,2.6*s);
+  x.font=`600 ${30*s}px Fig`;escreve(x,quebra(x,v.texto,W*.24),X,y+r+14*s,36*s,'center',k.c,k.s)}))}
+else if(t=='benefits_minimal'){
+ if(o.titulo){x.font=`300 ${44*s}px Fig`;const T=o.titulo.toUpperCase(),k=tinta(x,W*.1,H*.03,W*.8,H*.12);x.letterSpacing=`${6*s}px`;escreve(x,quebra(x,T,W*.8),W/2,H*.06,56*s,'center',k.c,k.s);x.letterSpacing='0px'}
+ const n=it.length,cx=W/2,cy=H*.56,rx=W*.37,ry=H*.30,esq=Math.ceil(n/2);
+ it.forEach((v,j)=>{const lado=j<esq?-1:1,q=lado<0?j:j-esq,m=lado<0?esq:n-esq,a=(m==1?0:(-0.5+q/(m-1)))*1.1,X=cx+lado*rx*Math.cos(a),Y=cy+ry*Math.sin(a)*1.15;
+  const k=tinta(x,X-W*.11,Y-50*s,W*.22,140*s),cor=k.c=='#ffffff'?'#ffffff':'#4a3a36';
+  x.setLineDash([4*s,6*s]);x.beginPath();x.moveTo(X-lado*44*s,Y);x.lineTo(cx+lado*W*.12,cy+(Y-cy)*.35);x.strokeStyle=cor;x.globalAlpha=.6;x.lineWidth=1.6*s;x.stroke();x.setLineDash([]);x.globalAlpha=1;
+  icone(x,v.icone,X,Y-14*s,54*s,cor,1.6*s);x.font=`400 ${28*s}px Fig`;escreve(x,quebra(x,v.texto,W*.22),X,Y+24*s,34*s,'center',cor,k.s)})}
+else if(t=='benefits_demonstration'){
+ if(o.titulo){x.font=`700 ${60*s}px Fig`;const k=tinta(x,W*.06,H*.04,W*.7,H*.14);escreve(x,quebra(x,o.titulo,W*.72),W*.07,H*.06,68*s,'left',k.c,k.s)}
+ x.font=`600 ${30*s}px Fig`;let y=H*.94;[...it].reverse().forEach(v=>{const tw=Math.min(x.measureText(v.texto).width,W*.6),h=58*s,w=tw+96*s;y-=h+12*s;
+  x.shadowColor='rgba(0,0,0,.15)';x.shadowBlur=10*s;x.beginPath();x.roundRect(W*.06,y,w,h,h/2);x.fillStyle='rgba(255,255,255,.93)';x.fill();x.shadowColor='transparent';x.shadowBlur=0;
+  icone(x,'check',W*.06+34*s,y+h/2,26*s,ac,3*s);x.fillStyle='#2b1419';x.textAlign='left';x.textBaseline='middle';x.fillText(v.texto,W*.06+60*s,y+h/2,W*.6)});
+ {const k=tinta(x,W*.7,H*.94,W*.26,H*.04);x.font=`400 ${20*s}px Fig`;x.textAlign='right';x.textBaseline='bottom';x.fillStyle=k.c=='#ffffff'?'rgba(255,255,255,.92)':'rgba(43,20,25,.75)';x.shadowColor=k.c=='#ffffff'?'rgba(0,0,0,.5)':'transparent';x.shadowBlur=6}x.fillText('Imagem ilustrativa',W*.96,H*.975);x.shadowColor='transparent';x.shadowBlur=0}
+else if(t=='benefits_editorial'){
+ const n=it.length;it.forEach((v,j)=>{const esqd=j%2==0,y=H*(.2+(n==1?.3:j*(.58/(n-1)))),X=esqd?W*.06:W*.94;x.font=`700 ${52*s}px Cav`;const L=quebra(x,v.texto,W*.3);
+  const k=tinta(x,esqd?X:X-W*.3,y,W*.3,L.length*56*s),cor=k.c=='#ffffff'?'#ffffff':'#3a2026';escreve(x,L,X,y,56*s,esqd?'left':'right',cor,k.s);
+  const lw=Math.max(...L.map(l=>x.measureText(l).width)),sx=esqd?X+Math.min(lw,W*.3)*.6:X-Math.min(lw,W*.3)*.6,sy=y+L.length*56*s+6*s,ex=W*(esqd?.4:.6),ey=sy+H*.04;
+  x.beginPath();x.moveTo(sx,sy);x.quadraticCurveTo(esqd?sx+20*s:sx-20*s,ey+30*s,ex,ey);x.strokeStyle=cor;x.lineWidth=2.6*s;x.lineCap='round';x.stroke();
+  const ang=Math.atan2(ey-(ey+30*s),ex-(esqd?sx+20*s:sx-20*s));[.5,-.5].forEach(d=>{x.beginPath();x.moveTo(ex,ey);x.lineTo(ex-18*s*Math.cos(ang+d),ey-18*s*Math.sin(ang+d));x.stroke()})})}
+S.img[t]=c.toDataURL('image/webp',.92)};
+
+/* gera um modelo de benefício */
+const umBen=async t=>{passo(t,'vai');delete S.erro[t];desenhaBen();
+try{const v=(S.bv[t]=(S.bv[t]??-1)+1);const r=await api('imagem',{tipo:t,modo:'maq',formato:BFMT,v,foto:S.foto,info:S.info});S.cham++;
+ if(S.img[t]){(S.ver[t]||=[]).push({raw:S.raw[t],img:S.img[t],fmt:S.fmt[t]});S.ver[t]=S.ver[t].slice(-3)}
+ S.raw[t]=await ajusta(r.imagem,BFMT);S.fmt[t]=BFMT;if(!S.ovl[t])S.ovl[t]=benPadrao(t);await compor(t);S.val[t]=null;if(r.aviso)S.erro[t+'_av']=r.aviso;passo(t,'ok');
+ try{const vv=await api('validar',{tipo:t,modo:'maq',foto:S.foto,imagem:S.raw[t],info:S.info});S.cham++;S.val[t]=vv}catch{}}
+catch(e){S.erro[t]=e.message;passo(t,'er')}await salva();desenhaBen()};
+const geraBen=async lista=>{if(rodando||!lista.length)return;if(!S.foto){$('#bMsg').textContent='Suba a foto do produto (ou escolha um produto na lista) antes.';return}
+rodando=true;desenhaBenSel();$('#bMsg').textContent='';
+try{if(!S.info){passo('id','vai');try{S.info=(await api('identificar',{foto:S.foto,marca:$('#marca').value,nome:$('#nome').value,modo:'maq'})).info;S.cham++;passo('id','ok');mostraInfo();$('#seg').hidden=true}catch(e){passo('id','er');$('#bMsg').textContent=e.message;return}}else leNotas();
+ if((S.info.beneficios||[]).length<2)$('#bMsg').textContent='Atenção: a pesquisa confirmou poucos benefícios. Confira e edite os textos em cada imagem.';
+ for(const t of lista)await umBen(t)}
+finally{rodando=false;desenhaBenSel();desenhaBen();desenha();salva()}};
+
+/* cards dos resultados */
+const desenhaBen=()=>{const L=BEN.filter(([t])=>S.img[t]||S.erro[t]||est[t]=='vai');$('#bgl').innerHTML=L.map(([t,n])=>{const u=S.img[t],o=S.ovl[t]||{itens:[]},v=S.val[t],e=S.erro[t],f=FMT[S.fmt[t]||BFMT];
+return`<article class="im bc" data-bt="${t}"><div class="vw">${u?`<img src="${u}" alt="${esc(n)}" data-zoom="${t}">`:`<span class="sf">${e?'Não gerada':'Gerando…'}</span>`}</div><div class="tx"><h3>${esc(n)}</h3><p class="sf" style="margin:0;font-size:13px">${f?f.n:''}</p>
+${e?`<p class="st er" style="margin:0">${esc(e)}</p>`:''}${S.erro[t+'_av']?`<p class="st" style="margin:0">${esc(S.erro[t+'_av'])}</p>`:''}${v?`<p class="st ${v.ok?'ok':'er'}" style="margin:0">${v.ok?'Conferida: nenhum problema visto.':'Conferir: '+esc(v.problemas.join(' · '))}</p>`:''}
+${u?`<label class="ck apr"><input type="checkbox" data-apr="${t}" ${S.apr[t]?'checked':''}>Aprovada para a página do produto</label>`:''}
+<div class="ac">${u?`<button class="bt s p" data-zoom="${t}">Ampliar</button>`:''}<button class="bt s p" data-brf="${t}" ${rodando?'disabled':''}>${u?'Refazer':'Gerar'}</button>${u?`<button class="bt s p" data-bed="${t}">Editar textos</button><button class="bt s p" data-bdl="${t}">Baixar</button>`:''}${(S.ver[t]||[]).length?`<button class="bt s p" data-bvo="${t}" ${rodando?'disabled':''}>Voltar à anterior</button>`:''}</div>
+<div class="bed" id="bed-${t}" hidden><label>Título</label><input type="text" data-bti value="${esc(o.titulo||'')}" ${t=='benefits_editorial'?'placeholder="(o editorial não usa título)"':''}>
+<label>Benefícios (${BEN_N[t][0]} a ${BEN_N[t][1]}, só o que for comprovado)</label><div data-bli>${(o.itens||[]).map(x=>linhaB(x)).join('')}</div>
+<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt s p" data-bad>+ Benefício</button><button class="bt s" data-bap="${t}">Aplicar textos</button></div></div></div></article>`}).join('');
+$('#bres').hidden=!L.length;$('#bPub').disabled=!BEN.some(([t])=>S.apr[t]&&S.img[t])||rodando};
+const linhaB=x=>`<div class="bli"><input type="text" value="${esc(x.texto||'')}" maxlength="40" aria-label="Benefício"><select aria-label="Ícone">${Object.keys(ICO).map(k=>`<option ${k==x.icone?'selected':''}>${k}</option>`).join('')}</select><button class="bt s p" data-brm aria-label="Tirar">×</button></div>`;
+$('#bgl').addEventListener('change',e=>{const t=e.target.dataset.apr;if(t){S.apr[t]=e.target.checked;salva();desenhaBen();montaSalvar()}});
+$('#bgl').addEventListener('click',async e=>{const b=e.target.closest('button,img[data-zoom]');if(!b)return;const d=b.dataset;
+if(d.zoom){$('#zImg').src=S.img[d.zoom];$('#zoom').showModal();return}
+if(d.brf){BFMT=S.fmt[d.brf]||BFMT;geraBen([d.brf]);return}
+if(d.bdl){const a=document.createElement('a');a.href=S.img[d.bdl];a.download=`${slug()}-${d.bdl.replace('benefits_','beneficios-')}.webp`;document.body.append(a);a.click();a.remove();return}
+if(d.bvo){const p=S.ver[d.bvo].pop();S.raw[d.bvo]=p.raw;S.img[d.bvo]=p.img;S.fmt[d.bvo]=p.fmt;S.val[d.bvo]=null;salva();desenhaBen();return}
+if(d.bed){const f=$('#bed-'+d.bed);f.hidden=!f.hidden;return}
+if(b.hasAttribute('data-bad')){b.closest('.bed').querySelector('[data-bli]').insertAdjacentHTML('beforeend',linhaB({texto:'',icone:'check'}));return}
+if(b.hasAttribute('data-brm')){b.closest('.bli').remove();return}
+if(d.bap){const t=d.bap,f=$('#bed-'+t);S.ovl[t]={titulo:f.querySelector('[data-bti]').value.trim(),itens:[...f.querySelectorAll('.bli')].map(l=>({texto:l.querySelector('input').value.trim(),icone:l.querySelector('select').value})).filter(x=>x.texto).slice(0,BEN_N[t][1])};
+ await compor(t);salva();desenhaBen();montaSalvar()}});
+$('#zoom').addEventListener('click',()=>$('#zoom').close());
+$('#bTodos').onclick=()=>{BSEL=new Set(BEN.map(b=>b[0]));desenhaBenSel()};
+$('#bAuto').onclick=()=>{const t=autoBen();BSEL=new Set([t]);desenhaBenSel();$('#bMsg').textContent=S.info?`Indicado para ${S.info.categoria||'este produto'}: ${BEN.find(b=>b[0]==t)[1]}.`:'Escolhi pelo tipo mais comum. Depois de identificar o produto, a escolha fica mais certeira.'};
+$('#bFmt').onchange=e=>{BFMT=e.target.value};
+$('#bGera').onclick=()=>geraBen(BEN.map(b=>b[0]).filter(t=>BSEL.has(t)));
+$('#bPub').onclick=async()=>{const ok=BEN.map(b=>b[0]).filter(t=>S.apr[t]&&S.img[t]);if(!ok.length)return;await montaSalvar();$$('#sm input').forEach(i=>i.checked=ok.includes(i.dataset.t));$('#salvar').scrollIntoView({behavior:'smooth'});
+ if(!$('#sp').value){$('#msgS').textContent='Escolha o produto e clique em "Salvar no produto". Só as aprovadas estão marcadas.';return}$('#sb').click()};
+
+desenhaBenSel();desenhaEsc();
 /* ===== salvar direto no produto da loja ===== */
 const $$=q=>[...document.querySelectorAll(q)];
 const MAPA=[['original','fr','Foto principal (frasco)'],['caixa','cf','Perfume com a caixa'],['caixa_sozinha','cxi','Caixa sozinha (sacola)'],['aquarela','desenho','Desenho no papel'],['notas','ocd','Notas (computador)'],['mobile','ocm','Notas (celular)'],['sensory_campaign','camp','Campanha sensorial']];
+const mapa=()=>ehM()?[...BEN.filter(([t])=>S.img[t]).map(([t,n])=>[t,'fx',n+' (galeria)'])].concat(tiposM().map(([t,n])=>[t,t=='original'?'fr':t=='caixa'?'cf':t=='desenho'?'desenho':t=='criativa0'?'camp':t.startsWith('criativa')?'fx':'rc',n+(t=='criativa0'?' (foto 3)':t.startsWith('criativa')?' (galeria)':t.startsWith('recorte')?' (sem fundo)':'')])).sort((a,b)=>ehB(a[0])-ehB(b[0])):MAPA;
 let PRODS=null;
 const carregaProds=async()=>{const r=await fetch('/api/produtos?todos=1',{headers:{'x-senha':senha}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erro||'Não consegui ler os produtos da loja.');PRODS=j.produtos;return PRODS};
 const montaSalvar=async()=>{const box=$('#salvar');if(!Object.keys(S.img).length||rodando){box.hidden=true;return}box.hidden=false;
@@ -253,7 +442,7 @@ const sel=$('#sp');if(!sel.dataset.ok){sel.innerHTML='<option value="">Escolha o
 if(S.info){const n=String(S.info.nome||'').toLowerCase().trim(),m=String(S.info.marca||'').toLowerCase().trim();const a=n&&(PRODS.find(p=>p.n.toLowerCase()==n&&(!m||p.m.toLowerCase()==m))||PRODS.find(p=>p.n.toLowerCase().includes(n)&&(!m||p.m.toLowerCase().includes(m))));if(a)sel.value=a.k}}
 if(S.alvo&&PRODS.some(p=>p.k==S.alvo))sel.value=S.alvo;
 const marcadas=new Set($$('#sm input:checked').map(i=>i.dataset.t)),antes=new Set($$('#sm input:disabled').map(i=>i.dataset.t));const pr=$('#sm').childElementCount>0;
-$('#sm').innerHTML=MAPA.map(([t,c,n])=>`<label class="ck"><input type="checkbox" data-t="${t}" ${S.img[t]?((!pr||marcadas.has(t)||antes.has(t))?'checked':''):'disabled'}>${n}${S.img[t]?'':' <span class="sf">(não gerada)</span>'}</label>`).join('')};
+$('#sm').innerHTML=mapa().map(([t,c,n])=>`<label class="ck"><input type="checkbox" data-t="${t}" ${S.img[t]?((!pr||marcadas.has(t)||antes.has(t))?'checked':''):'disabled'}>${n}${S.img[t]?'':' <span class="sf">(não gerada)</span>'}</label>`).join('');$$('#sm input').forEach(i=>{if(ehB(i.dataset.t))i.checked=!!(S.apr&&S.apr[i.dataset.t])})};
 const carregaImg=u=>new Promise((ok,er)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>er(new Error('Imagem inválida.'));i.src=u});
 const paraWebp=async(u,{tirarFundo=false,max=1600}={})=>{const i=await carregaImg(u);let w=i.naturalWidth,h=i.naturalHeight;const f=Math.min(1,max/Math.max(w,h));w=Math.round(w*f);h=Math.round(h*f);
 let c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,w,h);
@@ -268,9 +457,9 @@ return c.toDataURL('image/webp',.88)};
 $('#sb').onclick=async()=>{const k=$('#sp').value,msg=$('#msgS');msg.textContent='';const sel=$$('#sm input:checked').map(i=>i.dataset.t);
 if(!k){msg.textContent='Escolha o produto.';return}if(!sel.length){msg.textContent='Marque pelo menos uma imagem.';return}
 const b=$('#sb'),novo=k=='__novo',kk=novo?slug().slice(0,40):k,urls={};b.disabled=true;
-try{for(const t of sel){const[,campo,nome]=MAPA.find(m=>m[0]==t);b.textContent=`Enviando: ${nome.toLowerCase()}…`;const img=await paraWebp(S.img[t],{tirarFundo:(t=='original'||t=='caixa_sozinha')&&$('#tf').checked});urls[campo]=(await api('upload',{k:kk,campo,imagem:img})).url}
+try{const M=ehM();for(const t of sel){const[,campo,nome]=mapa().find(m=>m[0]==t);b.textContent=`Enviando: ${nome.toLowerCase()}…`;const img=await paraWebp(S.img[t],{max:ehB(t)?1920:1600,tirarFundo:M?t.startsWith('recorte'):(t=='original'||t=='caixa_sozinha')&&$('#tf').checked});const u=(await api('upload',{k:kk,campo:campo=='fx'?'extra':campo,imagem:img})).url;if(campo=='fx'||(M&&campo=='rc'))(urls[campo]||=[]).push(u);else urls[campo]=u}
 if(novo){if(parent!==window){parent.postMessage({tipo:'novoProduto',k:kk,info:S.info,urls},location.origin);msg.textContent='Imagens enviadas. Complete o cadastro (tamanhos e preços) na tela que abriu e clique em Salvar.'}else msg.textContent='Imagens enviadas, mas para cadastrar um produto novo abra o gerador pelo painel (/admin).'}
-else{const p=PRODS.find(x=>x.k==k);const r=await api('produtos',{acao:'salvar',produto:{...p,...urls}});Object.assign(p,r.produto);montaLista();mostraAlvo();msg.textContent=`Pronto: as imagens já estão no ${p.n}. A loja mostra em até 1 minuto.`;if(parent!==window)parent.postMessage({tipo:'produtoAtualizado',k},location.origin)}}
+else{const p=PRODS.find(x=>x.k==k);if(urls.fx)urls.fx=[...new Set([...(p.fx||[]),...urls.fx])].slice(-12);const r=await api('produtos',{acao:'salvar',produto:{...p,...urls}});Object.assign(p,r.produto);montaLista();mostraAlvo();msg.textContent=`Pronto: as imagens já estão no ${p.n}. A loja mostra em até 1 minuto.`;if(parent!==window)parent.postMessage({tipo:'produtoAtualizado',k},location.origin)}}
 catch(e){msg.textContent=e.message}finally{b.disabled=false;b.textContent='Salvar no produto'}};
 
 }

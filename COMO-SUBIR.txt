@@ -1,15 +1,20 @@
-LS Fragâncias: atualização
+LS Fragâncias: atualização completa (19/12)
 
-No GitHub, no repositório da loja (willexpress/lsfragancias), suba cada arquivo
-desta pasta no MESMO lugar (mesma pasta) e clique em Commit changes.
-Os arquivos substituem os antigos. Nada no banco de dados é apagado
-(as tabelas novas de avaliações, avise-me e cestas são criadas sozinhas).
+No GitHub, no repositório da loja (willexpress/lsfragancias), suba as pastas desta
+atualização no MESMO lugar (api, lib, public) e clique em Commit changes.
+Os arquivos substituem os antigos. Nada no banco de dados é apagado: as tabelas e
+configurações novas são criadas sozinhas.
 
-api/          -> clientes.js, config.js, pedidos.js, video.js
-lib/          -> banco.js, produto.js
-public/       -> index.html
-public/admin/ -> index.html, gerador.html, blob-client.js
-public/img/   -> cesta-tras.webp, cesta-frente.webp, logo-claro.webp, logo-escuro.webp
+Pastas:
+  api/            -> todos os arquivos (12 funções, o limite do plano grátis)
+  lib/            -> todos, incluindo o novo erp.js
+  public/         -> index.html
+  public/admin/   -> index.html, gerador.html e os demais
+  public/img/     -> sacola-creme.webp e sacola-bordo.webp (novas), cesta e logos
+
+Na Vercel (Settings → Environment Variables), para o "Importar do ERP":
+  ERP_API_KEY = o valor da LOJA_API_KEY do Lovable  → depois faça Redeploy.
 
 A Vercel publica sozinha em cerca de 1 minuto.
-Depois, no painel, abra "Promoções e entrega" para cadastrar fretes, cupons, kits e selos.
+Depois, no painel, abra "Promoções e entrega" para configurar upsell, order bumps,
+o modal de recuperação, fretes, cupons, kits e selos.

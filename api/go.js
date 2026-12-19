@@ -2,6 +2,7 @@ import { CFG, openai, exigeAdmin, lerCorpo, responder, falha, extrairJSON } from
 import { listarProdutos, lerProduto, salvarProduto } from '../lib/banco.js';
 import { limparProduto } from '../lib/produto.js';
 import { guardarImagem } from '../lib/imagens.js';
+import { erpListar, erpImportar } from '../lib/erp.js';
 import { urlValida, parseCategoria, parseProduto, jaExiste, baixar, semAcento, HOST as HOST_GO } from '../lib/go.js';
 
 // Importar da Franqueados Club (GO), só com senha.
@@ -13,6 +14,9 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
     if (!exigeAdmin(req, res)) return;
     const c = await lerCorpo(req);
+    // ERP (Lovable): listar e importar, só leitura no ERP
+    if (c.acao === 'erp-listar') return responder(res, 200, { itens: await erpListar() });
+    if (c.acao === 'erp-importar') return responder(res, 200, await erpImportar(String(c.id || '')));
     if (c.acao === 'custos') return responder(res, 200, await puxarCusto(String(c.k || '')));
     if (c.acao === 'caixa') return responder(res, 200, await fotoDaCaixa(String(c.nome || ''), String(c.marca || '')));
     const url = urlValida(c.url);
@@ -65,13 +69,32 @@ export default async function handler(req, res) {
       // ficha (notas, acordes, textos) com a OpenAI; sem chave, monta o básico a partir da descrição
       const ficha = await montarFicha(p, avisos);
 
-      // fotos: a 1ª é o frasco, a 2ª costuma ser com a caixa
-      const fotos = {};
-      for (const [campo, u] of [['fr', p.fotos[0]], ['cf', p.fotos[1]]]) {
-        if (!u) continue;
-        try { const { buf, tipo } = await baixar(u, 'img'); fotos[campo] = await guardarImagem(`produtos/${k}/${campo}.${tipo.split('/')[1] || 'webp'}`, buf, tipo); }
-        catch (e) { avisos.push(`Foto ${campo === 'fr' ? 'principal' : 'com a caixa'} não veio: ${e.message}`); }
+      // fotos: TODAS as do produto. A 1ª é a principal, a 2ª costuma ser com a caixa, o resto vai para a galeria
+      const fotos = {}, extras = [];
+      const baixadas = await emParalelo(p.fotos.slice(0, 15), 4, async (u, i) => {
+        const { buf, tipo } = await baixar(u, 'img');
+        if (!/^image\//.test(tipo)) throw new Error('não é imagem');
+        return guardarImagem(`produtos/${k}/foto-${i + 1}.${(tipo.split('/')[1] || 'webp').replace('jpeg', 'jpg')}`, buf, tipo);
+      });
+      baixadas.forEach((r, i) => {
+        if (r.erro) { avisos.push(`Foto ${i + 1} não veio: ${r.erro}`); return; }
+        if (!fotos.fr) fotos.fr = r.url; else if (!fotos.cf && i === 1) fotos.cf = r.url; else extras.push(r.url);
+      });
+      if (extras.length) fotos.fx = extras.slice(0, 12);
+
+      // vídeos: vão para as bolinhas dos stories. MP4 é copiado para o seu Blob; YouTube e Vimeo ficam pelo link deles
+      const st = [];
+      for (const [i, vd] of (p.videos || []).entries()) {
+        const t = (p.videos.length > 1 ? `Vídeo ${i + 1}` : 'Vídeo');
+        if (vd.tipo !== 'arquivo') { st.push({ t, v: vd.v, i: vd.i || fotos.fr }); continue; }
+        if (!seguro(vd.v)) continue;
+        try {
+          const { buf, tipo } = await baixar(vd.v, 'video');
+          if (!/^video\/(mp4|webm|quicktime)$/.test(tipo)) throw new Error('formato ' + tipo);
+          st.push({ t, v: await guardarImagem(`videos/${k}/video-${i + 1}.${tipo.split('/')[1].replace('quicktime', 'mov')}`, buf, tipo) });
+        } catch (e) { st.push({ t, v: vd.v }); avisos.push(`Vídeo ${i + 1} ficou pelo link da Franqueados Club (${e.message}).`); }
       }
+      if (st.length) fotos.st = st;
 
       const { dados } = limparProduto({
         ...ficha, k, m: p.marca || ficha.m || 'Marca', n: p.nome, s: ficha.s || p.publico, t: ficha.t || p.concentracao,
@@ -206,6 +229,15 @@ Prefer the brand's official website, then well-known perfume shops. The photo mu
   } catch { /* fica com a primeira */ }
   if (indice < 0 || !baixadas[indice]) return { achou: false, motivo: 'As fotos que achei na internet não eram da caixa certa.' };
   return { achou: true, fonte: baixadas[indice].pagina || baixadas[indice].url, imagem: baixadas[indice].dataUrl };
+}
+
+// roda as tarefas com no máximo n ao mesmo tempo, guardando a ordem
+async function emParalelo(lista, n, fn) {
+  const saida = new Array(lista.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, lista.length) }, async () => {
+    while (i < lista.length) { const j = i++; try { saida[j] = { url: await fn(lista[j], j) }; } catch (e) { saida[j] = { erro: e.message }; } }
+  }));
+  return saida;
 }
 
 // só links https de sites públicos (nada de endereços internos)
