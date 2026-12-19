@@ -27,7 +27,13 @@ export default async function handler(req, res) {
       })).filter(b => b.d);
     }
     for (const ch of ['logoClaro', 'logoEscuro']) if (ch in c) { const s = String(c[ch] || '').trim(); limpo[ch] = /^(https:\/\/|\/)[^\s"'<>]+$/.test(s) ? s.slice(0, 600) : ''; }
+    if ('decantOn' in c) limpo.decantOn = !!c.decantOn;
+    for (const ch of ['decant5', 'decant10']) if (ch in c) limpo[ch] = Math.max(0, Math.round((Number(c[ch]) || 0) * 100) / 100);
     if ('sacolaPreco' in c) limpo.sacolaPreco = Math.max(0, Math.round((Number(c.sacolaPreco) || 0) * 100) / 100);
+    const urlOk = v => { const s = String(v || '').trim(); return /^(https:\/\/|\/)[^\s"'<>]+$/.test(s) ? s.slice(0, 600) : ''; };
+    const slugOk = v => String(v || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+    if ('videosHome' in c) limpo.videosHome = (Array.isArray(c.videosHome) ? c.videosHome : []).slice(0, 30).map(x => ({ k: slugOk(x?.k), v: urlOk(x?.v), t: String(x?.t || '').replace(/[<>]/g, '').trim().slice(0, 40) })).filter(x => x.k && x.v);
+    if ('videosHomeOff' in c) limpo.videosHomeOff = [...new Set((Array.isArray(c.videosHomeOff) ? c.videosHomeOff : []).map(slugOk).filter(Boolean))].slice(0, 400);
     if ('pixChave' in c) limpo.pixChave = String(c.pixChave || '').replace(/[<>"'\s]/g, '').slice(0, 77);
     const asc = (v, n) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 .-]/g, '').trim().toUpperCase().slice(0, n);
     if ('pixNome' in c) limpo.pixNome = asc(c.pixNome, 25);

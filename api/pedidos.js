@@ -26,7 +26,7 @@ function podeConsultar(req) {
   return true;
 }
 // o que o cliente vê do próprio pedido (sem anotação interna)
-const publico = p => ({ codigo: p.codigo, status: p.status, criado: p.criado, total: p.total, itens: (p.itens || []).map(i => ({ m: i.m, n: i.n, k: i.k, ml: i.ml, preco: i.preco, sacola: i.sacola, cor: i.cor })), frete: p.resumo?.frete || 'a combinar', pagamento: p.resumo?.pagamento || '', sacolasPagas: p.resumo?.sacolasPagas || 0, precoSacola: p.resumo?.precoSacola || 0, entrega: [p.cliente?.endereco, p.cliente?.complemento, p.cliente?.bairro, p.cliente?.cidade, p.cliente?.uf].filter(Boolean).join(', ') });
+const publico = p => ({ codigo: p.codigo, status: p.status, criado: p.criado, total: p.total, itens: (p.itens || []).map(i => ({ m: i.m, n: i.n, k: i.k, ml: i.ml, preco: i.preco, sacola: i.sacola, cor: i.cor, decant: !!i.decant })), frete: p.resumo?.frete || 'a combinar', pagamento: p.resumo?.pagamento || '', sacolasPagas: p.resumo?.sacolasPagas || 0, precoSacola: p.resumo?.precoSacola || 0, entrega: p.cliente?.receber === 'retirada' ? 'Retirada na loja' : [p.cliente?.endereco, p.cliente?.complemento, p.cliente?.bairro, p.cliente?.cidade, p.cliente?.uf].filter(Boolean).join(', ') });
 const codigo = () => 'LS' + Date.now().toString(36).slice(-5).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
 
 // POST público: a loja grava o pedido antes de abrir o WhatsApp.
@@ -36,7 +36,9 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       if (!exigeAdmin(req, res)) return;
-      const st = parametros(req).get('status');
+      const pr = parametros(req), st = pr.get('status'), dia = /^\d{4}-\d{2}-\d{2}$/;
+      const de = pr.get('de'), ate = pr.get('ate');
+      if (dia.test(de || '') && dia.test(ate || '')) return responder(res, 200, { pedidos: await listarPedidos({ de, ate }) });
       return responder(res, 200, { pedidos: await listarPedidos({ status: STATUS.includes(st) ? st : null }) });
     }
     if (req.method !== 'POST') return responder(res, 405, { erro: 'Método não aceito.' });
@@ -73,34 +75,46 @@ export default async function handler(req, res) {
     // ---- novo pedido vindo da loja ----
     const cl = c.cliente || {};
     const fone = String(cl.fone || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-    const cliente = { nome: txt(cl.nome, 80), fone, endereco: txt(cl.endereco, 160), bairro: txt(cl.bairro, 60), cidade: txt(cl.cidade, 60), uf: UFS.includes(String(cl.uf || '').toUpperCase()) ? String(cl.uf).toUpperCase() : '', complemento: txt(cl.complemento, 80), obs: txt(cl.obs, 300) };
+    const cliente = { nome: txt(cl.nome, 80), fone, endereco: txt(cl.endereco, 160), bairro: txt(cl.bairro, 60), cidade: txt(cl.cidade, 60), uf: UFS.includes(String(cl.uf || '').toUpperCase()) ? String(cl.uf).toUpperCase() : '', complemento: txt(cl.complemento, 80), obs: txt(cl.obs, 300), receber: cl.receber === 'retirada' ? 'retirada' : 'entrega' };
     if (cliente.nome.length < 2) return responder(res, 400, { erro: 'Escreva seu nome.' });
     if (!/^\d{10,11}$/.test(fone)) return responder(res, 400, { erro: 'Escreva um WhatsApp com DDD, só números.' });
-    if (cliente.endereco.length < 4) return responder(res, 400, { erro: 'Escreva o endereço de entrega.' });
-    if (cliente.cidade.length < 2) return responder(res, 400, { erro: 'Escreva a cidade.' });
-    if (!cliente.uf) return responder(res, 400, { erro: 'Escolha o estado.' });
+    // retirada na loja: não precisa de endereço
+    if (cliente.receber === 'retirada') { cliente.endereco = ''; cliente.bairro = ''; cliente.complemento = ''; }
+    else {
+      if (cliente.endereco.length < 4) return responder(res, 400, { erro: 'Escreva o endereço de entrega.' });
+      if (cliente.cidade.length < 2) return responder(res, 400, { erro: 'Escreva a cidade.' });
+      if (!cliente.uf) return responder(res, 400, { erro: 'Escolha o estado.' });
+    }
     const pedidos = Array.isArray(c.itens) ? c.itens.slice(0, 40) : [];
     if (!pedidos.length) return responder(res, 400, { erro: 'A sacola está vazia.' });
     if (!podeCriar(req)) return responder(res, 429, { erro: 'Muitos pedidos seguidos. Tente de novo mais tarde ou fale no WhatsApp.' });
 
     const P = Object.fromEntries((await listarProdutos()).map(p => [p.k, p]));
     const itens = [], faltam = [];
+    const cfg = await lerConfig();
     for (const it of pedidos) {
+      if (it.decant) {
+        // decant: 5 ou 10 ml, preço do perfume ou o padrão das Configurações; vai à parte da sacola de presente
+        const p = P[String(it.k)], ml = Number(it.ml), j = [5, 10].indexOf(ml);
+        const preco = p && j >= 0 ? (Number(p.dc?.[j]) || Number(j ? cfg.decant10 : cfg.decant5) || 0) : 0;
+        if (!p || j < 0 || cfg.decantOn === false || p.dcOff || !preco) { faltam.push(p ? `${p.n} decant ${ml} ml` : String(it.k)); continue; }
+        itens.push({ k: p.k, m: p.m, n: p.n, ml, preco, decant: true, sacola: null, cor: null });
+        continue;
+      }
       const p = P[String(it.k)], ml = Number(it.ml), i = p ? p.mls.indexOf(ml) : -1;
       if (!p || i < 0) { faltam.push(String(it.k)); continue; }
       if (p.esg === 1 || (Array.isArray(p.esg) && p.esg.includes(ml))) { faltam.push(`${p.n} ${ml} ml`); continue; }
       itens.push({ k: p.k, m: p.m, n: p.n, ml, preco: p.p[i], sacola: Number.isInteger(it.sacola) ? it.sacola : null, cor: txt(it.cor, 20) || null });
     }
     if (faltam.length) return responder(res, 409, { erro: 'Alguns itens não estão mais disponíveis: ' + faltam.join(', ') + '. Atualize a página e confira a sacola.' });
-    const cfg = await lerConfig();
     const perfumes = Math.round(itens.reduce((s, x) => s + x.preco, 0) * 100) / 100;
     // sacola: grátis com 3 perfumes; sacola incompleta só entra se o cliente pediu (cor marcada), pelo preço do painel
     const grupos = {};
-    itens.forEach(x => { const g = x.sacola ?? -1; (grupos[g] = grupos[g] || []).push(x); });
+    itens.filter(x => !x.decant).forEach(x => { const g = x.sacola ?? -1; (grupos[g] = grupos[g] || []).push(x); });
     const precoSacola = Number(cfg.sacolaPreco ?? 12) || 0;
     const sacolasPagas = Object.values(grupos).filter(g => g.length < 3 && g.some(x => x.cor)).length;
     const total = Math.round((perfumes + sacolasPagas * precoSacola) * 100) / 100;
-    const resumo = { frete: cfg.freteGratis && perfumes >= cfg.freteGratis ? 'grátis' : 'a combinar', sacolas: Number(c.sacolas) || 0, sacolasPagas, precoSacola: sacolasPagas ? precoSacola : 0, perfumes };
+    const resumo = { frete: cliente.receber === 'retirada' ? 'retirada' : cfg.freteGratis && perfumes >= cfg.freteGratis ? 'grátis' : 'a combinar', receber: cliente.receber, sacolas: Number(c.sacolas) || 0, sacolasPagas, precoSacola: sacolasPagas ? precoSacola : 0, perfumes };
     const p = await criarPedido({ codigo: codigo(), cliente, itens, resumo, total });
     return responder(res, 200, { pedido: { codigo: p.codigo, total: p.total, itens, resumo }, whatsapp: cfg.whatsapp, fone });
   } catch (e) { return falha(res, e); }

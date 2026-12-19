@@ -1,35 +1,13 @@
-COMO SUBIR ESTA ATUALIZAÇÃO (não mexe no banco de dados)
+LS Fragrâncias: atualização
 
-1. No GitHub, abra o repositório lsfragancias.
-2. Clique em "Add file" > "Upload files".
-3. Arraste as pastas "api", "lib" e "public" de dentro deste zip
-   (elas substituem só os arquivos com o mesmo nome).
-4. Clique em "Commit changes". A Vercel publica sozinha em 1 ou 2 minutos.
+No GitHub, no repositório da loja (willexpress/lsfragancias), suba cada arquivo
+desta pasta no MESMO lugar (mesma pasta) e clique em Commit changes.
+Os arquivos substituem os antigos. Nada no banco de dados é apagado.
 
-O que mudou:
-- Finalizar pedido: campo Estado (obrigatório) e cidade obrigatória.
-- Pedido com número fácil (1001, 1002...) e confirmação com a fonte nova.
-- Minha conta (ícone de pessoa no topo, ou loja/#conta): o cliente entra com o WhatsApp
-  e o número do pedido, vê o andamento, paga com Pix (QR Code e copia e cola com o valor),
-  paga com cartão (se você colar um link no pedido), manda comprovante e fala com o atendimento.
-- Sacola de presente: grátis com 3 perfumes; com 1 ou 2, o cliente marca no carrinho e paga R$ 12
-  (o valor muda em Configurações). O servidor soma a sacola no total do pedido.
-- Nova seção "Sacola presenteável" na home, antes de "Monte sua sacola".
-- Painel > Configurações: preço da sacola e dados do Pix (chave, nome e cidade).
-- Painel > Pedidos: estado no endereço, sacola paga e campo "Link de pagamento com cartão".
-- Logo Le Santinne no topo (versão bordô) e no rodapé (versão dourada).
-- Painel > Configurações > "Logo da loja": subir logo para fundo claro e para fundo escuro.
-- Fonte Figtree nos títulos dos banners e dos cards de perfume.
-- Painel > Produtos: cada tamanho mostra custo, venda e lucro (R$ e % sobre o custo).
-- Painel > Produtos: botão "Puxar custos da GO" para os produtos sem custo.
-  Ele grava só o custo; preço de venda, fotos e textos não mudam.
-- Banners: escolher onde o texto fica no celular (em cima, no meio, embaixo; esquerda, centro, direita).
-- Banners: tamanho do texto (padrão 100%, A− e A+ mudam os 3 textos juntos), separado para computador e celular, com prévia.
-- Banners: setas ↑ e ↓ para subir ou descer o texto aos poucos (computador e celular).
-- Barra do topo com setas e troca automática; faixa de marcas acima da foto da loja.
+api/       -> config.js, pedidos.js, video.js
+lib/       -> banco.js, produto.js
+public/    -> index.html
+public/admin/ -> index.html, gerador.html, blob-client.js
+public/img/   -> cesta-tras.webp, cesta-frente.webp, logo-claro.webp, logo-escuro.webp
 
-Arquivos:
-public/js/qrcode.min.js (novo),
-api/go.js, api/config.js, api/upload.js, lib/banco.js,
-public/index.html, public/admin/index.html,
-public/img/logo-claro.webp, public/img/logo-escuro.webp
+A Vercel publica sozinha em cerca de 1 minuto.
