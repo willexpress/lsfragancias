@@ -195,7 +195,9 @@ export default async function handler(req, res) {
     const grupos = {};
     itens.filter(x => !x.decant && !x.bump).forEach(x => { const g = x.sacola ?? -1; (grupos[g] = grupos[g] || []).push(x); });
     const precoSacola = Number(cfg.sacolaPreco ?? 12) || 0;
-    const sacolasPagas = Object.values(grupos).filter(g => g.length < 3 && g.some(x => x.cor)).length;
+    // sacola grátis com 3 perfumes OU quando o pedido passa do valor do painel (padrão R$ 599)
+    const sgv = Number(cfg.sacolaGratisValor ?? 599) || 0, ganhouV = sgv > 0 && perfumes >= sgv;
+    const sacolasPagas = ganhouV ? 0 : Object.values(grupos).filter(g => g.length < 3 && g.some(x => x.cor)).length;
     const dk = descontoKits(cfg, itens);
     let cup = null;
     if (c.cupom) { cup = await confereCupom(cfg, c.cupom, fone, perfumes - dk.valor); if (cup.erro) return responder(res, 400, { erro: cup.erro }); }

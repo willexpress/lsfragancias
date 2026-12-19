@@ -34,6 +34,8 @@ export default async function handler(req, res) {
     for (const ch of ['logoClaro', 'logoEscuro']) if (ch in c) { const s = String(c[ch] || '').trim(); limpo[ch] = /^(https:\/\/|\/)[^\s"'<>]+$/.test(s) ? s.slice(0, 600) : ''; }
     if ('decantOn' in c) limpo.decantOn = !!c.decantOn;
     for (const ch of ['decant5', 'decant10']) if (ch in c) limpo[ch] = Math.max(0, Math.round((Number(c[ch]) || 0) * 100) / 100);
+    if ('sacolaGratisValor' in c) limpo.sacolaGratisValor = Math.max(0, Math.round((Number(c.sacolaGratisValor) || 0) * 100) / 100);
+    if ('sacolaVira' in c) limpo.sacolaVira = Number(c.sacolaVira) === 2 ? 2 : 3;
     if ('sacolaPreco' in c) limpo.sacolaPreco = Math.max(0, Math.round((Number(c.sacolaPreco) || 0) * 100) / 100);
     const urlOk = v => { const s = String(v || '').trim(); return /^(https:\/\/|\/)[^\s"'<>]+$/.test(s) ? s.slice(0, 600) : ''; };
     const slugOk = v => String(v || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
@@ -53,6 +55,10 @@ export default async function handler(req, res) {
     if ('upsell' in c) { const u = c.upsell || {}; limpo.upsell = { ativo: u.ativo !== false, titulo: tx(u.titulo, 50) || 'Você também pode gostar', itens: (Array.isArray(u.itens) ? u.itens : []).slice(0, 12).map(y => ({ k: String(y?.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80), ml: Math.round(Number(y?.ml) || 0) })).filter(y => y.k && y.ml) }; }
     if ('recupera' in c) { const r = c.recupera || {}; limpo.recupera = { ativo: r.ativo !== false, saida: r.saida !== false, parado: r.parado !== false, segundos: Math.min(300, Math.max(10, Math.round(Number(r.segundos) || 30))), titulo: tx(r.titulo, 60), texto: tx(r.texto, 160), cupom: String(r.cupom || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20), foto: /^(https:\/\/|\/)[^\s"'<>]+$/.test(String(r.foto || '')) ? String(r.foto).slice(0, 600) : '', itens: (Array.isArray(r.itens) ? r.itens : []).slice(0, 6).map(y => String(y?.k || y || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80)).filter(Boolean) }; }
     if ('bumps' in c) limpo.bumps = (Array.isArray(c.bumps) ? c.bumps : []).slice(0, 3).map((x, i) => ({ id: String(x?.id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'bump' + (i + 1), k: String(x?.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80), ml: Math.round(Number(x?.ml) || 0), preco: Math.max(0, Math.round((Number(x?.preco) || 0) * 100) / 100), titulo: tx(x?.titulo, 60), texto: tx(x?.texto, 140), ativo: x?.ativo !== false })).filter(x => x.k && x.ml && x.preco > 0);
+    if ('empresa' in c) { const e = c.empresa || {}, n = String(e.cnpj || '').replace(/\D/g, '');
+      const ok = n.length === 14 && !/^(\d)\1+$/.test(n) && [12, 13].every(t => { let s = 0, p = t - 7; for (let i = 0; i < t; i++) { s += +n[i] * p--; if (p < 2) p = 9; } const r = s % 11 < 2 ? 0 : 11 - (s % 11); return r === +n[t]; });
+      if (n && !ok) throw Object.assign(new Error('CNPJ inválido: confira os 14 números.'), { status: 400 });
+      limpo.empresa = { razao: tx(e.razao, 90), cnpj: ok ? n.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : '', endereco: tx(e.endereco, 160) }; }
     if ('kits' in c) limpo.kits = (Array.isArray(c.kits) ? c.kits : []).slice(0, 16).map((x, i) => ({ id: String(x?.id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'kit' + (i + 1), nome: tx(x?.nome, 50), texto: tx(x?.texto, 140), desc: Math.min(50, Math.max(0, Math.round(Number(x?.desc) || 0))), ativo: x?.ativo !== false, itens: (Array.isArray(x?.itens) ? x.itens : []).slice(0, 6).map(y => ({ k: String(y?.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80), ml: Math.round(Number(y?.ml) || 0) })).filter(y => y.k && y.ml) })).filter(x => x.nome && x.itens.length >= 2);
     if ('instagram' in c) limpo.instagram = String(c.instagram || '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
     return responder(res, 200, { config: await salvarConfig(limpo) });
