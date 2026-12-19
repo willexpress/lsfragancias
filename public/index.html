@@ -971,9 +971,10 @@ header{transition:transform .75s cubic-bezier(.16,1,.3,1),opacity .55s ease,filt
 @media(min-width:900px){
 #gal{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start}
 #gal>.pal{grid-column:2;grid-row:1}
-#gal>.mi{grid-column:1;grid-row:1;flex-direction:column;flex-wrap:nowrap;overflow-x:hidden;overflow-y:auto;margin-top:0;padding:0 4px 0 0;gap:10px;max-height:min(600px,calc(100vh - 160px));scroll-snap-type:y proximity}
+#gal>.mi{grid-column:1;grid-row:1;flex-direction:column;flex-wrap:nowrap;overflow-x:hidden;overflow-y:auto;margin-top:0;padding:2px 4px 2px 2px;gap:10px;max-height:min(600px,calc(100vh - 160px));scroll-snap-type:y proximity}
 #gal>.mi button{flex:0 0 auto!important;width:76px;scroll-snap-align:start}
-#gal>.mi button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px var(--vi,#5b0717);border-radius:12px}
+#gal>.mi button{outline:1px solid rgba(60,20,25,.08);outline-offset:-1px;overflow:hidden}
+#gal>.mi button[aria-pressed=true]{opacity:1;box-shadow:none;outline:1.5px solid rgba(91,7,23,.45);outline-offset:-1.5px;border-radius:12px}
 #gal>.mi button:hover{opacity:1}
 #gal>.mi::-webkit-scrollbar{width:0}#gal>.mi button::after{display:none}
 #gal>:not(.pal):not(.mi){grid-column:1 / -1}
