@@ -63,9 +63,10 @@ export default async function handler(req, res) {
     if ('vitrine' in c) {
       const v = c.vitrine && typeof c.vitrine === 'object' ? c.vitrine : {}, ks = a => (Array.isArray(a) ? a : []).map(x => String(x || '').replace(/[^a-z0-9-]/g, '').slice(0, 80)).filter(Boolean).slice(0, 24);
       const t = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n), h = s => String(s || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+      const cor = x => /^#[0-9a-f]{6}$/i.test(x || '') ? x.toLowerCase() : '';
       limpo.vitrine = {
-        maq: { ativo: v.maq?.ativo !== false, titulo: t(v.maq?.titulo, 60), prateleiras: (Array.isArray(v.maq?.prateleiras) ? v.maq.prateleiras : []).slice(0, 4).map(x => ({ n: t(x?.n, 40), h: h(x?.h), ks: ks(x?.ks) })).filter(x => x.n || x.ks.length) },
-        perf: { ativo: v.perf?.ativo !== false, titulo: t(v.perf?.titulo, 60), gondolas: (Array.isArray(v.perf?.gondolas) ? v.perf.gondolas : []).slice(0, 8).map(x => ({ n: t(x?.n, 40), poster: urlOk(x?.poster), ks: ks(x?.ks).slice(0, 9) })).filter(x => x.n) },
+        maq: { ativo: v.maq?.ativo !== false, titulo: t(v.maq?.titulo, 60), fundo: cor(v.maq?.fundo), prat: cor(v.maq?.prat), prateleiras: (Array.isArray(v.maq?.prateleiras) ? v.maq.prateleiras : []).slice(0, 4).map(x => ({ n: t(x?.n, 40), h: h(x?.h), ks: ks(x?.ks) })).filter(x => x.n || x.ks.length) },
+        perf: { ativo: v.perf?.ativo !== false, titulo: t(v.perf?.titulo, 60), fundo: cor(v.perf?.fundo), prat: cor(v.perf?.prat), gondolas: (Array.isArray(v.perf?.gondolas) ? v.perf.gondolas : []).slice(0, 8).map(x => ({ n: t(x?.n, 40), poster: urlOk(x?.poster), ks: ks(x?.ks).slice(0, 6) })).filter(x => x.n) },
       };
     }
     if ('tema' in c) { const t = c.tema && typeof c.tema === 'object' ? c.tema : {}, hx = v => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : ''; limpo.tema = { cor: hx(t.cor), fundo: hx(t.fundo), fundoHome: hx(t.fundoHome), fundoProd: hx(t.fundoProd), sacola: hx(t.sacola), sacolaNome: String(t.sacolaNome || '').replace(/[<>]/g, '').trim().slice(0, 20), sacolaClara: hx(t.sacolaClara), sacolaClaraNome: String(t.sacolaClaraNome || '').replace(/[<>]/g, '').trim().slice(0, 20) }; }
