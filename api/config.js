@@ -59,6 +59,17 @@ export default async function handler(req, res) {
       const ok = n.length === 14 && !/^(\d)\1+$/.test(n) && [12, 13].every(t => { let s = 0, p = t - 7; for (let i = 0; i < t; i++) { s += +n[i] * p--; if (p < 2) p = 9; } const r = s % 11 < 2 ? 0 : 11 - (s % 11); return r === +n[t]; });
       if (n && !ok) throw Object.assign(new Error('CNPJ inválido: confira os 14 números.'), { status: 400 });
       limpo.empresa = { razao: tx(e.razao, 90), cnpj: ok ? n.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : '', endereco: tx(e.endereco, 160) }; }
+    if ('cats' in c) { const vistos = new Set(); limpo.cats = (Array.isArray(c.cats) ? c.cats : []).slice(0, 40).map(x => { const h = String(x?.h || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30); const n = String(x?.n || '').replace(/[<>]/g, '').trim().slice(0, 40); if (!h || !n || vistos.has(h)) return null; vistos.add(h); return { h, n, pal: String(x?.pal || '').replace(/[<>]/g, '').trim().slice(0, 300), img: urlOk(x?.img), off: !!x?.off }; }).filter(Boolean); }
+    if ('vitrine' in c) {
+      const v = c.vitrine && typeof c.vitrine === 'object' ? c.vitrine : {}, ks = a => (Array.isArray(a) ? a : []).map(x => String(x || '').replace(/[^a-z0-9-]/g, '').slice(0, 80)).filter(Boolean).slice(0, 24);
+      const t = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n), h = s => String(s || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+      limpo.vitrine = {
+        maq: { ativo: v.maq?.ativo !== false, titulo: t(v.maq?.titulo, 60), prateleiras: (Array.isArray(v.maq?.prateleiras) ? v.maq.prateleiras : []).slice(0, 4).map(x => ({ n: t(x?.n, 40), h: h(x?.h), ks: ks(x?.ks) })).filter(x => x.n || x.ks.length) },
+        perf: { ativo: v.perf?.ativo !== false, titulo: t(v.perf?.titulo, 60), gondolas: (Array.isArray(v.perf?.gondolas) ? v.perf.gondolas : []).slice(0, 8).map(x => ({ n: t(x?.n, 40), poster: urlOk(x?.poster), ks: ks(x?.ks).slice(0, 9) })).filter(x => x.n) },
+      };
+    }
+    if ('tema' in c) { const t = c.tema && typeof c.tema === 'object' ? c.tema : {}, hx = v => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : ''; limpo.tema = { cor: hx(t.cor), fundo: hx(t.fundo), sacola: hx(t.sacola), sacolaNome: String(t.sacolaNome || '').replace(/[<>]/g, '').trim().slice(0, 20) }; }
+    if ('catImg' in c) { const o = {}; const ci = c.catImg && typeof c.catImg === 'object' ? c.catImg : {}; for (const [k, v] of Object.entries(ci).slice(0, 60)) { const kk = String(k).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60); const u = urlOk(v); if (kk && u) o[kk] = u; } limpo.catImg = o; }
     if ('kits' in c) limpo.kits = (Array.isArray(c.kits) ? c.kits : []).slice(0, 16).map((x, i) => ({ id: String(x?.id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'kit' + (i + 1), nome: tx(x?.nome, 50), texto: tx(x?.texto, 140), desc: Math.min(50, Math.max(0, Math.round(Number(x?.desc) || 0))), ativo: x?.ativo !== false, itens: (Array.isArray(x?.itens) ? x.itens : []).slice(0, 6).map(y => ({ k: String(y?.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80), ml: Math.round(Number(y?.ml) || 0) })).filter(y => y.k && y.ml) })).filter(x => x.nome && x.itens.length >= 2);
     if ('instagram' in c) limpo.instagram = String(c.instagram || '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
     return responder(res, 200, { config: await salvarConfig(limpo) });
