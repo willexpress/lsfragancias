@@ -1,23 +1,24 @@
 import { autorizado, exigeAdmin, lerCorpo, responder, parametros, falha } from '../lib/comum.js';
 import { listarProdutos, salvarProduto, excluirProduto, ativarProduto, ordenarProdutos } from '../lib/banco.js';
 import { limparProduto } from '../lib/produto.js';
-import { maisVendidos } from '../lib/vitrine.js';
+import { vitrine, comVitrine } from '../lib/estatico.js';
 
 // GET  /api/produtos           -> produtos ativos (loja, público)
 // GET  /api/produtos?todos=1   -> todos, inclusive ocultos (painel, com senha)
 // POST /api/produtos           -> salvar / ocultar / excluir / ordenar (painel, com senha)
-export default async function handler(req, res) {
+async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const todos = parametros(req).get('todos') === '1';
       if (todos && !exigeAdmin(req, res)) return;
-      const lista = await listarProdutos({ todos });
-      if (!todos) res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10');
-      res.statusCode = 200;
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      // loja: junta quantas unidades cada produto vendeu (90 dias), para a vitrine dos mais vendidos
-      const mv = todos ? null : await maisVendidos();
-      return res.end(JSON.stringify({ produtos: todos ? lista : lista.map(({ ativo, ordem, atualizado, custo, ...p }) => (mv && mv.get(p.k) ? { ...p, mv: mv.get(p.k) } : p)) }));
+      if (!todos) {
+        // loja: lê a cópia pronta do Blob (não acorda o banco)
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=86400');
+        return res.end(await vitrine('produtos'));
+      }
+      return responder(res, 200, { produtos: await listarProdutos({ todos: true }) });
     }
     if (req.method !== 'POST') return responder(res, 405, { erro: 'Método não aceito.' });
     if (!exigeAdmin(req, res)) return;
@@ -44,3 +45,4 @@ export default async function handler(req, res) {
     return responder(res, 400, { erro: 'Ação desconhecida.' });
   } catch (e) { return falha(res, e); }
 }
+export default comVitrine(handler);

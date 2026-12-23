@@ -78,7 +78,7 @@ main{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 80px;display:grid
 <div class="alv" id="alvo" hidden></div>
 <div class="md" role="group" aria-label="Tipo de produto" hidden style="display:none"><span>Tipo de produto</span><button class="ch" data-md="maq" aria-pressed="true">Maquiagem</button><button class="ch" data-md="perf" aria-pressed="false">Perfume</button><small class="sf" id="mdTx">Maquiagem: foto principal, com a caixa, desenho, criativas com o tema do produto e recortadas.</small></div>
 <div class="up">
-<div><label id="l1">1. Foto do perfume</label><div class="dz" id="dz1"><input type="file" id="f1" accept="image/*" aria-label="Escolher a foto do produto"><div class="sf">Arraste a foto aqui<br>ou toque para escolher</div></div></div>
+<div><label id="l1">1. Foto do perfume</label><div class="dz" id="dz1"><input type="file" id="f1" accept="image/*" aria-label="Escolher a foto do produto"><div class="sf">Arraste a foto aqui<br>ou toque para escolher</div></div><button type="button" class="bt s" id="bweb" style="margin-top:8px;width:100%">Buscar foto na internet</button><button type="button" class="bt s p" id="bso" style="margin-top:8px;width:100%" hidden>Salvar só esta foto no produto</button><p class="sf" id="webM" style="margin:6px 0 0;font-size:12.5px" role="status"></p><div id="webF" hidden style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:8px"></div></div>
 <div style="display:grid;gap:14px">
 <p class="sf" style="margin:0">Só a foto já basta. Se você souber marca e nome, ajuda a IA a acertar a versão.</p>
 <div class="g2"><div><label for="marca">Marca (opcional)</label><input type="text" id="marca" placeholder="Creed"></div><div><label for="nome">Nome (opcional)</label><input type="text" id="nome" placeholder="Wild Vetiver"></div></div>
@@ -194,8 +194,20 @@ if(senha)entra();
 const reduz=f=>new Promise((ok,er)=>{const u=URL.createObjectURL(f),i=new Image;i.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.9))};i.onerror=()=>er(new Error('Não consegui abrir essa imagem.'));i.src=u});
 const mostraFoto=(dz,url)=>{const d=$(dz);d.querySelector('img')?.remove();const i=new Image;i.src=url;i.alt='Prévia';d.prepend(i)};
 const liga=(dz,inp,campo)=>{const d=$(dz),f=$(inp);const usa=async a=>{if(!a)return;try{S[campo]=await reduz(a);mostraFoto(dz,S[campo]);if(campo=='foto'){S.info=null;S.img={};S.ver={};S.val={};S.erro={};S.cham=0;$('#idn').hidden=true;$('#res').hidden=true;$('#prog').hidden=true;$('#cont').hidden=true}$('#gerar').disabled=!S.foto;salva();if(campo=='fotoCaixa'&&S.info&&!rodando){const fx=['caixa','caixa_sozinha'].filter(t=>!S.img[t]&&tipos().some(x=>x[0]==t));if(fx.length){leNotas();gera(fx)}}}catch(e){$('#msg').textContent=e.message}};
-f.onchange=()=>usa(f.files[0]);d.ondragover=e=>{e.preventDefault();d.classList.add('on')};d.ondragleave=()=>d.classList.remove('on');d.ondrop=e=>{e.preventDefault();d.classList.remove('on');usa(e.dataTransfer.files[0])}};
-liga('#dz1','#f1','foto');liga('#dz2','#f2','fotoCaixa');
+f.onchange=()=>usa(f.files[0]);d.ondragover=e=>{e.preventDefault();d.classList.add('on')};d.ondragleave=()=>d.classList.remove('on');d.ondrop=e=>{e.preventDefault();d.classList.remove('on');usa(e.dataTransfer.files[0])};return usa};
+const usa1=liga('#dz1','#f1','foto');
+/* salvar só a foto principal (sem gerar as outras): vira a imagem "original" e abre o quadro Salvar no produto só com ela marcada */
+const soFoto=()=>{const b=$('#bso');if(b)b.hidden=!S.foto};setInterval(soFoto,800);
+$('#bso').onclick=async()=>{if(!S.foto)return;S.img=S.img||{};S.img.original=S.foto;try{salva()}catch{}await montaSalvar();$$('#sm input').forEach(i=>{i.checked=i.dataset.t=='original'});const sv=$('#salvar');sv.hidden=false;sv.scrollIntoView({behavior:'smooth',block:'start'});$('#msgS').textContent='Escolha o produto e clique em "Salvar no produto". Só a foto principal vai.'};
+/* buscar a foto principal na internet: usa a marca e o nome; você escolhe uma das fotos achadas */
+$('#bweb').onclick=async()=>{const nome=($('#nome').value||'').trim(),marca=($('#marca').value||'').trim(),m=$('#webM'),g=$('#webF');if(!nome){m.textContent='Escreva a marca e o nome do produto ao lado e clique de novo.';$('#nome').focus();return}
+ const b=$('#bweb');b.disabled=true;m.textContent='Procurando fotos do produto…';g.hidden=true;g.innerHTML='';
+ try{const r=await api('go',{acao:'fotos-web',nome,marca});if(!r.achou){m.textContent=r.motivo||'Não achei fotos.';return}
+  m.textContent=`Achei ${r.fotos.length} foto${r.fotos.length>1?'s':''}. Toque na que quer usar.`;
+  g.innerHTML=r.fotos.map((x,i)=>`<button type="button" data-wf="${i}" title="${esc(x.fonte||'')}" style="display:grid;gap:3px;padding:4px;border:1px solid #e3d9cc;border-radius:10px;background:#fff;cursor:pointer"><img src="${esc(x.url)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:84px;object-fit:contain" onerror="this.closest('button').remove()"><small style="font-size:10.5px;color:#8a7d70;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.fonte||'')}</small></button>`).join('');g.hidden=false;
+  g.onclick=async e=>{const t=e.target.closest('[data-wf]');if(!t)return;const x=r.fotos[+t.dataset.wf];m.textContent='Baixando a foto…';try{const d=await api('go',{acao:'foto-baixar',url:x.url});const bl=await (await fetch(d.imagem)).blob();await usa1(bl);g.hidden=true;m.textContent=`Foto colocada (de ${x.fonte||'internet'}). Use só fotos que você tem direito de usar.`}catch(er){m.textContent=er.message}}}
+ catch(er){m.textContent=er.message}finally{b.disabled=false}};
+liga('#dz2','#f2','fotoCaixa');
 
 /* andamento */
 const passos=()=>ehM()?[['id','Identificando o produto e o tema'],...tiposM().filter(([t])=>est[t]).map(([t,n])=>[t,`Gerando: ${n.toLowerCase()}`]),...BEN.filter(([t])=>est[t]).map(([t,n])=>[t,`Gerando benefícios: ${n.toLowerCase()}`]),['val','Conferindo a qualidade']]:PASSOS.filter(([q])=>q=='id'||q=='val'||est[q]||(q=='mobile'&&est.notas));

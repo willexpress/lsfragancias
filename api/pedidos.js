@@ -1,4 +1,5 @@
 import { exigeAdmin, lerCorpo, responder, parametros, falha, dataUrlParaBuffer } from '../lib/comum.js';
+import { vitrine, comVitrine } from '../lib/estatico.js';
 import { listarProdutos, criarPedido, listarPedidos, atualizarPedido, lerConfig, pedidosDoCliente, linkPagamento, criarAvaliacao, avaliacoesAprovadas, criarAvise, salvarCarrinho, carrinhoConvertido, contarPedidosFone } from '../lib/banco.js';
 import { guardarImagem } from '../lib/imagens.js';
 
@@ -66,7 +67,7 @@ const codigo = () => 'LS' + Date.now().toString(36).slice(-5).toUpperCase() + Ma
 // POST público: a loja grava o pedido antes de abrir o WhatsApp.
 // Preços e estoque são conferidos aqui, no servidor, com o que está no banco.
 // GET e POST {acao} com senha: o painel lista e muda o status.
-export default async function handler(req, res) {
+async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       if (!exigeAdmin(req, res)) return;
@@ -90,7 +91,7 @@ export default async function handler(req, res) {
       return responder(res, 200, { pedidos: L.map(publico), nome: L[0]?.cliente?.nome || '', whatsapp: cfg.whatsapp });
     }
     // avaliações aprovadas (público)
-    if (c.acao === 'avaliacoes') return responder(res, 200, { avaliacoes: await avaliacoesAprovadas() });
+    if (c.acao === 'avaliacoes') { res.statusCode = 200; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); return res.end(await vitrine('avaliacoes')); }
     // conferir cupom antes de fechar
     if (c.acao === 'cupom') {
       if (!pode(req, 'cp', 40)) return responder(res, 429, { erro: 'Muitas tentativas. Tente mais tarde.' });
@@ -213,3 +214,4 @@ export default async function handler(req, res) {
     return responder(res, 200, { pedido: { codigo: p.codigo, total: p.total, itens, resumo }, whatsapp: cfg.whatsapp, fone });
   } catch (e) { return falha(res, e); }
 }
+export default comVitrine(handler);

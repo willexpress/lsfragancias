@@ -1,4 +1,5 @@
 import { CFG, openai, exigeAdmin, lerCorpo, responder, falha, extrairJSON } from '../lib/comum.js';
+import { comVitrine } from '../lib/estatico.js';
 import { listarProdutos, lerProduto, salvarProduto } from '../lib/banco.js';
 import { limparProduto } from '../lib/produto.js';
 import { guardarImagem } from '../lib/imagens.js';
@@ -10,7 +11,7 @@ import { urlValida, parseCategoria, parseProduto, jaExiste, baixar, semAcento, H
 // {acao:'listar', url}   -> lê a página da categoria e devolve os produtos, marcando os que já existem
 // {acao:'importar', url} -> cadastra UM produto (oculto), com fotos, preço sugerido e custo
 // A trava contra duplicados roda aqui no servidor: produto que já existe nunca é importado.
-export default async function handler(req, res) {
+async function handler(req, res) {
   try {
     if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
     if (!exigeAdmin(req, res)) return;
@@ -18,8 +19,10 @@ export default async function handler(req, res) {
     // ERP (Lovable): listar e importar, só leitura no ERP
     if (c.acao === 'erp-listar') return responder(res, 200, { itens: await erpListar() });
     if (c.acao === 'erp-atualizar') return responder(res, 200, await erpAtualizar(String(c.id || '')));
-    if (c.acao === 'erp-importar') return responder(res, 200, await erpImportar(String(c.id || ''), { mostrar: c.mostrar === true }));
+    if (c.acao === 'erp-importar') return responder(res, 200, await erpImportar(String(c.id || ''), { mostrar: c.mostrar !== false }));
     if (c.acao === 'custos') return responder(res, 200, await puxarCusto(String(c.k || '')));
+    if (c.acao === 'fotos-web') return responder(res, 200, await fotosProduto(String(c.nome || '').slice(0, 120), String(c.marca || '').slice(0, 60)));
+    if (c.acao === 'foto-baixar') return responder(res, 200, await baixarFoto(String(c.url || '')));
     if (c.acao === 'caixa') return responder(res, 200, await fotoDaCaixa(String(c.nome || ''), String(c.marca || '')));
     const url = urlValida(c.url);
     if (!url) return responder(res, 400, { erro: 'Cole um link do site franqueadosclubgo.com.br.' });
@@ -76,7 +79,7 @@ export default async function handler(req, res) {
       const baixadas = await emParalelo(p.fotos.slice(0, 15), 4, async (u, i) => {
         const { buf, tipo } = await baixar(u, 'img');
         if (!/^image\//.test(tipo)) throw new Error('não é imagem');
-        return guardarImagem(`produtos/${k}/foto-${i + 1}.${(tipo.split('/')[1] || 'webp').replace('jpeg', 'jpg')}`, buf, tipo);
+        return guardarImagem(`produtos/${k}/${k}-${i + 1}.${(tipo.split('/')[1] || 'webp').replace('jpeg', 'jpg')}`, buf, tipo);
       });
       baixadas.forEach((r, i) => {
         if (r.erro) { avisos.push(`Foto ${i + 1} não veio: ${r.erro}`); return; }
@@ -262,6 +265,52 @@ Answer ONLY with JSON: {"paginas":[{"pagina":"https URL of the product page you 
   return { achou: true, fonte: b.pagina || b.url, url, ...(url ? {} : { imagem: b.dataUrl }) };
 }
 
+// ===== fotos do produto na internet (para o gerador): o máximo possível sem IA =====
+// 1) Franqueados Club (grátis, sem IA); 2) se faltar, UMA busca curta na web (pouco texto, contexto baixo);
+// 3) as fotos saem das páginas encontradas (og:image / JSON-LD), sem conferir com IA: você escolhe na tela.
+const FWC = new Map();
+async function fotosProduto(nome, marca) {
+  const chaveC = semAcento(`${marca} ${nome}`); if (FWC.has(chaveC)) return FWC.get(chaveC);
+  const H = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', 'Accept-Language': 'pt-BR,pt;q=0.9' };
+  const seg = u => (u && seguro(u) ? new URL(String(u)).toString() : '');
+  const out = []; const poe = (u, pagina, fonte) => { const x = seg(u); if (x && out.length < 12 && !out.some(c => c.url === x) && !/sprite|logo|icon|banner|placeholder|avatar|\.svg|\.gif/i.test(x)) out.push({ url: x, pagina, fonte }); };
+  // 1) Franqueados Club
+  try {
+    const busca = await baixar(`https://${HOST_GO}/search/?q=${encodeURIComponent(`${nome} ${marca}`.trim())}`), alvo = [{ k: 'alvo', n: nome, m: marca }];
+    for (const l of parseCategoria(busca).slice(0, 5)) { try { const p = parseProduto(await baixar(l.url), l.url); if (jaExiste(p, alvo)) { p.fotos.slice(0, 6).forEach(u => poe(u, l.url, 'Franqueados Club')); break; } } catch { /* próximo */ } }
+  } catch { /* GO fora do ar */ }
+  let paginas = [];
+  if (out.length < 3 && !CFG.mock && process.env.OPENAI_API_KEY) {
+    const pede = extra => openai().responses.create({ model: process.env.OPENAI_SEARCH_MODEL || CFG.visao, tools: [{ type: 'web_search', ...extra }], max_output_tokens: 350,
+      input: `Find up to 5 product pages (official brand site or big retailers) for "${marca} ${nome}". Reply only JSON: {"p":["https://..."]}` });
+    let r; try { r = await pede({ search_context_size: 'low' }); } catch { r = await pede({}); }
+    const j = extrairJSON(r.output_text || '') || {};
+    paginas = [].concat(j.p || j.paginas || []).map(x => seg(typeof x === 'string' ? x : x?.pagina)).filter(Boolean).slice(0, 5);
+  }
+  await Promise.all(paginas.map(async pg => {
+    try {
+      const p = await fetch(pg, { headers: { ...H, Accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(10000) }); if (!p.ok) return;
+      const h = (await p.text()).slice(0, 800000), base = p.url || pg, fonte = new URL(base).hostname.replace(/^www\./, '');
+      const abs = u => { try { return new URL(String(u).replace(/&amp;/g, '&').trim(), base).toString(); } catch { return ''; } };
+      for (const m of h.matchAll(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["'][^>]*content=["']([^"']+)["']/gi)) poe(abs(m[1]), pg, fonte);
+      for (const m of h.matchAll(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/gi)) poe(abs(m[1]), pg, fonte);
+      for (const m of h.matchAll(/"image"\s*:\s*(\[[^\]]{0,2000}\]|"[^"]+")/g)) { try { [].concat(JSON.parse(m[1])).slice(0, 4).forEach(u => poe(abs(typeof u === 'string' ? u : u?.url), pg, fonte)); } catch {} }
+    } catch { /* página bloqueada */ }
+  }));
+  const res = out.length ? { achou: true, fotos: out } : { achou: false, motivo: paginas.length ? 'Achei páginas do produto, mas elas não deixam ler as fotos.' : 'Não achei fotos deste produto. Confira a marca e o nome.' };
+  if (out.length) { FWC.set(chaveC, res); if (FWC.size > 200) FWC.delete(FWC.keys().next().value); }
+  return res;
+}
+// baixa a foto escolhida (só https e só imagem) e devolve para o gerador
+async function baixarFoto(u) {
+  const x = seguro(u) ? String(u) : ''; if (!x) throw Object.assign(new Error('Link de foto inválido.'), { status: 400 });
+  const r = await fetch(x, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', Accept: 'image/avif,image/webp,image/*', Referer: new URL(x).origin + '/' }, redirect: 'follow', signal: AbortSignal.timeout(15000) });
+  const tipo = (r.headers.get('content-type') || '').split(';')[0];
+  if (!r.ok || !/^image\/(jpeg|png|webp|avif)$/.test(tipo)) throw Object.assign(new Error('O site não deixou baixar essa foto. Escolha outra.'), { status: 422 });
+  const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 3e6) throw Object.assign(new Error('Foto grande demais. Escolha outra.'), { status: 422 });
+  return { imagem: `data:${tipo};base64,${buf.toString('base64')}` };
+}
+
 // roda as tarefas com no máximo n ao mesmo tempo, guardando a ordem
 async function emParalelo(lista, n, fn) {
   const saida = new Array(lista.length); let i = 0;
@@ -308,3 +357,4 @@ async function puxarCusto(k) {
   await salvarProduto(k, dados);
   return { ok: true, custo, fonte, faltou: (atual.mls || []).filter((m, i) => !custo[i]) };
 }
+export default comVitrine(handler);

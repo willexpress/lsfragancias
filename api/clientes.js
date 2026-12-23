@@ -1,10 +1,11 @@
 import { exigeAdmin, lerCorpo, responder, parametros, falha } from '../lib/comum.js';
+import { comVitrine } from '../lib/estatico.js';
 import { listarClientes, salvarEtiquetas, listarAvaliacoes, mudarAvaliacao, listarAvise, marcarAvisado, listarCarrinhos, marcarContatado } from '../lib/banco.js';
 
 // Clientes saem dos pedidos (agrupados pelo WhatsApp). Só com senha.
 // GET ?tipo=avaliacoes | avise | carrinhos: as listas do painel.
 // POST {fone, etiquetas: [..]} grava as etiquetas; {acao: 'avaliacao' | 'avisado' | 'contatado'} muda os outros.
-export default async function handler(req, res) {
+async function handler(req, res) {
   try {
     if (!exigeAdmin(req, res)) return;
     if (req.method === 'POST') {
@@ -28,3 +29,4 @@ export default async function handler(req, res) {
     return responder(res, 200, { clientes: await listarClientes() });
   } catch (e) { return falha(res, e); }
 }
+export default comVitrine(handler);
