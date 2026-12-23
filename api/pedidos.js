@@ -1,4 +1,5 @@
 import { exigeAdmin, lerCorpo, responder, parametros, falha, dataUrlParaBuffer } from '../lib/comum.js';
+import { avisar, checaAbandonados, reais } from '../lib/avisos.js';
 import { vitrine, comVitrine } from '../lib/estatico.js';
 import { listarProdutos, criarPedido, listarPedidos, atualizarPedido, lerConfig, pedidosDoCliente, linkPagamento, criarAvaliacao, avaliacoesAprovadas, criarAvise, salvarCarrinho, carrinhoConvertido, contarPedidosFone } from '../lib/banco.js';
 import { guardarImagem } from '../lib/imagens.js';
@@ -112,6 +113,7 @@ async function handler(req, res) {
         foto = await guardarImagem(`avaliacoes/${Date.now().toString(36)}.${tipo.split('/')[1].replace('jpeg', 'jpg')}`, buf, tipo);
       }
       await criarAvaliacao({ nome, nota, texto, foto, fone, codigo: compra ? cod : '', compra });
+      await avisar({ titulo: 'Avaliação nova para aprovar', texto: `${nome} deu ${nota} ${nota == 1 ? 'estrela' : 'estrelas'}: ${texto.slice(0, 90)}`, url: '/admin/#avaliacoes' });
       return responder(res, 200, { ok: true, compra });
     }
     // avise-me quando chegar
@@ -120,6 +122,7 @@ async function handler(req, res) {
       const fone = foneOk(c.fone), k = String(c.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80);
       if (!fone || !k) return responder(res, 400, { erro: 'Escreva seu WhatsApp com DDD.' });
       const r = await criarAvise({ k, ml: Math.round(Number(c.ml) || 0), nome: txt(c.nome, 60), fone });
+      if (!r.repetido) await avisar({ titulo: 'Avise-me', texto: `${txt(c.nome, 60) || 'Um cliente'} quer saber quando chegar: ${k.replace(/-/g, ' ')}`, url: '/admin/#avise' });
       return responder(res, 200, { ok: true, repetido: !!r.repetido });
     }
     // cesta em andamento: o cliente escreveu o WhatsApp no checkout e ainda não fechou
@@ -130,6 +133,7 @@ async function handler(req, res) {
       const itens = (Array.isArray(c.itens) ? c.itens : []).slice(0, 40).map(x => ({ k: String(x?.k || '').slice(0, 80), n: txt(x?.n, 80), ml: Math.round(Number(x?.ml) || 0), v: txt(x?.v, 30) })).filter(x => x.k);
       if (!itens.length) return responder(res, 200, { ok: true });
       await salvarCarrinho({ fone, nome: txt(c.nome, 60), itens, total: Math.max(0, Math.round((Number(c.total) || 0) * 100) / 100) });
+      await checaAbandonados(); // aproveita para avisar das cestas de outros clientes paradas há mais de 30 min
       return responder(res, 200, { ok: true });
     }
     if (c.acao) {
@@ -211,6 +215,7 @@ async function handler(req, res) {
     const resumo = { frete: cliente.receber === 'retirada' ? 'retirada' : gratis ? 'grátis' : reg ? 'tabela' : 'a combinar', freteValor, regiao: reg?.nome || '', descontoKits: dk.valor, kits: dk.kits, cupom: cup?.cupom || '', descontoCupom: cup?.desconto || 0, receber: cliente.receber, sacolas: Number(c.sacolas) || 0, sacolasPagas, precoSacola: sacolasPagas ? precoSacola : 0, perfumes };
     const p = await criarPedido({ codigo: codigo(), cliente, itens, resumo, total });
     carrinhoConvertido(fone).catch(() => {});
+    await avisar({ titulo: 'Pedido novo ' + p.codigo, texto: `${cliente.nome || 'Cliente'} · ${itens.length} ${itens.length == 1 ? 'item' : 'itens'} · ${reais(p.total)}`, url: '/admin/#pedidos', tag: 'pedido-' + p.codigo });
     return responder(res, 200, { pedido: { codigo: p.codigo, total: p.total, itens, resumo }, whatsapp: cfg.whatsapp, fone });
   } catch (e) { return falha(res, e); }
 }
