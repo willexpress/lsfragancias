@@ -1,6 +1,7 @@
 import { exigeAdmin, autorizado, lerCorpo, responder, falha } from '../lib/comum.js';
 import { lerConfig, salvarConfig } from '../lib/banco.js';
 import { vitrine, comVitrine } from '../lib/estatico.js';
+import { enviarZap, zapLigado, LOJA } from '../lib/zap.js';
 
 // GET público (a loja lê WhatsApp, frete e textos do topo); POST só com senha
 async function handler(req, res) {
@@ -15,7 +16,16 @@ async function handler(req, res) {
     }
     if (req.method !== 'POST') return responder(res, 405, { erro: 'Método não aceito.' });
     if (!exigeAdmin(req, res)) return;
-    const c = (await lerCorpo(req)).config || {};
+    const corpo = await lerCorpo(req);
+    // teste do WhatsApp automático: manda uma mensagem para o número de avisos (ou para o próprio número da loja)
+    if (corpo.zapTeste) {
+      const cfg = await lerConfig();
+      if (!process.env.ENVIO_API_KEY) return responder(res, 400, { erro: 'Falta colocar a chave ENVIO_API_KEY nas variáveis da Vercel (e fazer Redeploy).' });
+      if (!zapLigado(cfg)) return responder(res, 400, { erro: 'Ligue o envio automático e salve o número de origem antes de testar.' });
+      const r = await enviarZap(cfg, cfg.zap.aviso || cfg.zap.origem, `✅ Teste do envio automático da ${LOJA}. Se chegou, está tudo certo!`);
+      return r.ok ? responder(res, 200, { ok: true }) : responder(res, 400, { erro: 'Não foi: ' + r.erro });
+    }
+    const c = corpo.config || {};
     const limpo = {};
     if ('whatsapp' in c) limpo.whatsapp = String(c.whatsapp || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '').slice(0, 11);
     if ('freteGratis' in c) limpo.freteGratis = Math.max(0, Math.round(Number(c.freteGratis) || 0));
@@ -78,6 +88,7 @@ async function handler(req, res) {
     if ('kits' in c) limpo.kits = (Array.isArray(c.kits) ? c.kits : []).slice(0, 16).map((x, i) => ({ id: String(x?.id || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'kit' + (i + 1), nome: tx(x?.nome, 50), texto: tx(x?.texto, 140), desc: Math.min(50, Math.max(0, Math.round(Number(x?.desc) || 0))), ativo: x?.ativo !== false, itens: (Array.isArray(x?.itens) ? x.itens : []).slice(0, 6).map(y => ({ k: String(y?.k || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80), ml: Math.round(Number(y?.ml) || 0) })).filter(y => y.k && y.ml) })).filter(x => x.nome && x.itens.length >= 2);
     // link para o cliente avaliar a loja no Google (Perfil da Empresa)
     if ('googleAval' in c) { const s = String(c.googleAval || '').trim(); limpo.googleAval = /^https:\/\/(g\.page|maps\.app\.goo\.gl|goo\.gl|search\.google\.com|www\.google\.com|google\.com|g\.co|maps\.google\.com)\/[^\s"'<>]*$/.test(s) ? s.slice(0, 400) : ''; }
+    if ('zap' in c) { const z = c.zap || {}, n = v => String(v || '').replace(/\D/g, '').slice(0, 13); limpo.zap = { ativo: !!z.ativo, origem: n(z.origem), aviso: n(z.aviso), pedido: z.pedido !== false, status: z.status !== false }; }
     if ('instagram' in c) limpo.instagram = String(c.instagram || '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 30);
     return responder(res, 200, { config: await salvarConfig(limpo) });
   } catch (e) { return falha(res, e); }

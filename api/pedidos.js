@@ -3,6 +3,7 @@ import { avisar, checaAbandonados, reais } from '../lib/avisos.js';
 import { vitrine, comVitrine } from '../lib/estatico.js';
 import { listarProdutos, criarPedido, listarPedidos, atualizarPedido, lerConfig, pedidosDoCliente, linkPagamento, criarAvaliacao, avaliacoesAprovadas, criarAvise, salvarCarrinho, carrinhoConvertido, contarPedidosFone } from '../lib/banco.js';
 import { guardarImagem } from '../lib/imagens.js';
+import { enviarZap, zapLigado, msgPedidoCliente, msgPedidoLoja, msgStatus, siteDe } from '../lib/zap.js';
 
 export const UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 
@@ -150,7 +151,14 @@ async function handler(req, res) {
         return p ? responder(res, 200, { pedido: p }) : responder(res, 404, { erro: 'Pedido não encontrado.' });
       }
       const p = await atualizarPedido(id, mud);
-      return p ? responder(res, 200, { pedido: p }) : responder(res, 404, { erro: 'Pedido não encontrado.' });
+      if (!p) return responder(res, 404, { erro: 'Pedido não encontrado.' });
+      // mudou o status: manda sozinho a mensagem do status pelo WhatsApp (se estiver ligado no painel)
+      let zap = null;
+      if (mud.status && c.antes !== mud.status) {
+        const cfg = await lerConfig(), tx = msgStatus(p, mud.status, siteDe(req));
+        if (tx && zapLigado(cfg) && cfg.zap.status !== false) zap = await enviarZap(cfg, p.cliente?.fone, tx);
+      }
+      return responder(res, 200, { pedido: p, zap });
     }
 
     // ---- novo pedido vindo da loja ----
@@ -216,7 +224,14 @@ async function handler(req, res) {
     const p = await criarPedido({ codigo: codigo(), cliente, itens, resumo, total });
     carrinhoConvertido(fone).catch(() => {});
     await avisar({ titulo: 'Pedido novo ' + p.codigo, texto: `${cliente.nome || 'Cliente'} · ${itens.length} ${itens.length == 1 ? 'item' : 'itens'} · ${reais(p.total)}`, url: '/admin/#pedidos', tag: 'pedido-' + p.codigo });
-    return responder(res, 200, { pedido: { codigo: p.codigo, total: p.total, itens, resumo }, whatsapp: cfg.whatsapp, fone });
+    // WhatsApp automático: resumo para o cliente e aviso para a loja (não trava o pedido se falhar)
+    let zap = null;
+    if (zapLigado(cfg) && cfg.zap.pedido !== false) {
+      const site = siteDe(req), pp = { ...p, codigo: p.codigo, cliente, itens, resumo, total: p.total };
+      const [a] = await Promise.all([enviarZap(cfg, fone, msgPedidoCliente(pp, site)), cfg.zap.aviso ? enviarZap(cfg, cfg.zap.aviso, msgPedidoLoja(pp, site)) : null]);
+      zap = !!a?.ok;
+    }
+    return responder(res, 200, { pedido: { codigo: p.codigo, total: p.total, itens, resumo }, whatsapp: cfg.whatsapp, fone, zap });
   } catch (e) { return falha(res, e); }
 }
 export default comVitrine(handler);
