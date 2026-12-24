@@ -42,6 +42,9 @@ async function handler(req, res) {
     if ('videosHome' in c) limpo.videosHome = (Array.isArray(c.videosHome) ? c.videosHome : []).slice(0, 30).map(x => ({ k: slugOk(x?.k), v: urlOk(x?.v), t: String(x?.t || '').replace(/[<>]/g, '').trim().slice(0, 40) })).filter(x => x.k && x.v);
     if ('videosHomeOn' in c) limpo.videosHomeOn = [...new Set((Array.isArray(c.videosHomeOn) ? c.videosHomeOn : []).map(slugOk).filter(Boolean))].slice(0, 40);
     if ('videosHomeOff' in c) limpo.videosHomeOff = [...new Set((Array.isArray(c.videosHomeOff) ? c.videosHomeOff : []).map(slugOk).filter(Boolean))].slice(0, 400);
+    if ('pixDesc' in c) limpo.pixDesc = Math.max(0, Math.min(30, Math.round((Number(c.pixDesc) || 0) * 10) / 10));
+    if ('parcelas' in c) limpo.parcelas = Math.max(0, Math.min(24, Math.round(Number(c.parcelas) || 0)));
+    if ('parcelaMin' in c) limpo.parcelaMin = Math.max(0, Math.min(10000, Math.round((Number(c.parcelaMin) || 0) * 100) / 100));
     if ('pixChave' in c) limpo.pixChave = String(c.pixChave || '').replace(/[<>"'\s]/g, '').slice(0, 77);
     const asc = (v, n) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 .-]/g, '').trim().toUpperCase().slice(0, n);
     if ('pixNome' in c) limpo.pixNome = asc(c.pixNome, 25);
@@ -49,7 +52,7 @@ async function handler(req, res) {
     const din = v => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
     const tx = (v, n) => String(v ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
     if ('pixConfirmacao' in c) limpo.pixConfirmacao = c.pixConfirmacao !== false;
-    if ('fretes' in c) limpo.fretes = (Array.isArray(c.fretes) ? c.fretes : []).slice(0, 80).map(f => ({ nome: tx(f?.nome, 50), valor: din(f?.valor) })).filter(f => f.nome);
+    if ('fretes' in c) limpo.fretes = (Array.isArray(c.fretes) ? c.fretes : []).slice(0, 80).map(f => ({ nome: tx(f?.nome, 50), valor: din(f?.valor), ceps: String(f?.ceps || '').replace(/[^0-9*,\-\s]/g, '').replace(/\s+/g, ' ').trim().slice(0, 300), prazo: Math.max(0, Math.min(60, Math.round(Number(f?.prazo) || 0))) })).filter(f => f.nome);
     if ('selos' in c) limpo.selos = (Array.isArray(c.selos) ? c.selos : []).slice(0, 4).map(x => ({ t: tx(x?.t, 34), s: tx(x?.s, 70) })).filter(x => x.t);
     if ('cupons' in c) limpo.cupons = (Array.isArray(c.cupons) ? c.cupons : []).slice(0, 40).map(x => ({ codigo: String(x?.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20), tipo: x?.tipo === 'R$' ? 'R$' : '%', valor: Math.min(x?.tipo === 'R$' ? 100000 : 90, din(x?.valor)), minimo: din(x?.minimo), primeira: !!x?.primeira, ativo: x?.ativo !== false, vitrine: !!x?.vitrine })).filter(x => x.codigo.length >= 3 && x.valor > 0);
     // upsell no carrinho e order bumps no checkout
